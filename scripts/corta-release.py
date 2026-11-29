@@ -53,12 +53,18 @@ for route in ['finanzas','index']:
  p.write_text(str(s))
 print('Landing corta: sin línea de 400 empresas, video y cartel más arriba.')
 
-# SOL-261128-14 (Walter, 28-11-2026): el nombre «Matías Randazzo» de la barra superior no lleva a ningún lado (hoy iba a la landing larga).
-for route in ['finanzas','index','reservas']:
+# SOL-261128-14 (Walter, 28-11-2026, corregido 22:53): el nombre «Matías Randazzo» de la barra superior lleva directo a la agenda (/reservas),
+# igual que el botón AGENDAR UNA LLAMADA; ya no va a la landing larga (/metodo).
+for route,landing in [('finanzas','/finanzas'),('index','/')]:
  p=out/(route+'.html');s=BeautifulSoup(p.read_text(),'html.parser')
  for a in s.select('.nav a.brand'):
-  a.name='span'
-  for k in ('href','target','rel'):a.attrs.pop(k,None)
- s.head.append(BeautifulSoup('<style id="sol-261128-14-brand">.nav .brand,.nav .brand:hover{text-decoration:none!important;cursor:default}</style>','html.parser'))
+  a['href']='/reservas?landing_path='+landing
+  for k in ('target','rel'):a.attrs.pop(k,None)
  p.write_text(str(s))
-print('Barra superior: el nombre ya no es un link.')
+p=out/'reservas.html';s=BeautifulSoup(p.read_text(),'html.parser')
+for a in s.select('.nav a.brand'):
+ a.name='span'
+ for k in ('href','target','rel'):a.attrs.pop(k,None)
+s.head.append(BeautifulSoup('<style>.nav .brand,.nav .brand:hover{text-decoration:none!important;cursor:default}</style>','html.parser'))
+p.write_text(str(s))
+print('Barra superior: el nombre lleva a /reservas.')
