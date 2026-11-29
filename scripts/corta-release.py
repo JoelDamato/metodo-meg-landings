@@ -52,3 +52,13 @@ for route in ['finanzas','index']:
  s.head.append(BeautifulSoup('<style id="sol-261128-14">.hero{padding-bottom:20px!important}.hero h1{margin-bottom:0!important}.dark#video{padding-top:18px!important}.dark#video .alert{margin:0 0 12px!important;font-size:14px;padding:8px 18px}@media(max-width:640px){.hero{padding-top:84px!important;padding-bottom:14px!important}.hero h1{margin-top:16px!important}.dark#video{padding-top:14px!important}}</style>','html.parser'))
  p.write_text(str(s))
 print('Landing corta: sin línea de 400 empresas, video y cartel más arriba.')
+
+# SOL-261128-14 (Walter, 28-11-2026): el nombre «Matías Randazzo» de la barra superior no lleva a ningún lado (hoy iba a la landing larga).
+for route in ['finanzas','index','reservas']:
+ p=out/(route+'.html');s=BeautifulSoup(p.read_text(),'html.parser')
+ for a in s.select('.nav a.brand'):
+  a.name='span'
+  for k in ('href','target','rel'):a.attrs.pop(k,None)
+ s.head.append(BeautifulSoup('<style id="sol-261128-14-brand">.nav .brand,.nav .brand:hover{text-decoration:none!important;cursor:default}</style>','html.parser'))
+ p.write_text(str(s))
+print('Barra superior: el nombre ya no es un link.')
