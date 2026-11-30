@@ -42,3 +42,29 @@ v['redirects']=[x for x in v.get('redirects',[]) if x.get('source')!='/reservas'
 if not v['redirects']:v.pop('redirects')
 (out/'vercel.json').write_text(json.dumps(v))
 print('Corta sin formulario; /reservas es una página aparte con el formulario.')
+
+# SOL-261128-14 (Walter, 28-11-2026): en el celular tienen que verse el título (la promesa) y el video sin scrollear.
+# Se saca la línea «Más de 400 empresas…» del inicio y se suben el bloque azul del video y el cartel rojo.
+for route in ['finanzas','index']:
+ p=out/(route+'.html');s=BeautifulSoup(p.read_text(),'html.parser')
+ for el in s.select('.hero > p'):
+  if 'Más de 400 empresas y pymes ya lo lograron' in el.get_text():el.decompose()
+ s.head.append(BeautifulSoup('<style id="sol-261128-14">.hero{padding-bottom:20px!important}.hero h1{margin-bottom:0!important}.dark#video{padding-top:18px!important}.dark#video .alert{margin:0 0 12px!important;font-size:14px;padding:8px 18px}@media(max-width:640px){.hero{padding-top:84px!important;padding-bottom:14px!important}.hero h1{margin-top:16px!important}.dark#video{padding-top:14px!important}}</style>','html.parser'))
+ p.write_text(str(s))
+print('Landing corta: sin línea de 400 empresas, video y cartel más arriba.')
+
+# SOL-261128-14 (Walter, 28-11-2026, corregido 22:53): el nombre «Matías Randazzo» de la barra superior lleva directo a la agenda (/reservas),
+# igual que el botón AGENDAR UNA LLAMADA; ya no va a la landing larga (/metodo).
+for route,landing in [('finanzas','/finanzas'),('index','/')]:
+ p=out/(route+'.html');s=BeautifulSoup(p.read_text(),'html.parser')
+ for a in s.select('.nav a.brand'):
+  a['href']='/reservas?landing_path='+landing
+  for k in ('target','rel'):a.attrs.pop(k,None)
+ p.write_text(str(s))
+p=out/'reservas.html';s=BeautifulSoup(p.read_text(),'html.parser')
+for a in s.select('.nav a.brand'):
+ a.name='span'
+ for k in ('href','target','rel'):a.attrs.pop(k,None)
+s.head.append(BeautifulSoup('<style>.nav .brand,.nav .brand:hover{text-decoration:none!important;cursor:default}</style>','html.parser'))
+p.write_text(str(s))
+print('Barra superior: el nombre lleva a /reservas.')
