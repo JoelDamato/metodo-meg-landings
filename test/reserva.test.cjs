@@ -29,3 +29,8 @@ test('comprobante firmado: no se puede falsificar ni usar vencido',()=>{
  assert.equal(verify(sign({id:'a',at:Date.now()-3*3600000},'k'),'k'),null);});
 test('teléfono: 9 de celular en Argentina y sin duplicar el código de país',()=>{
  const b=input();for(const [c,ph,exp] of [['54','0351 15 512-3456','+5493515123456'],['54','011 15 5555-1234','+5491155551234'],['54','+54 9 351 000 0125','+5493510000125'],['54','5493510000125','+5493510000125'],['598','99 123 456','+59899123456'],['52','55 1234 5678','+525512345678']]){b.country=c;b.phone=ph;assert.equal(payload(b).data.phone,exp,ph);}});
+test('horarios: nunca le pide a GHL más de 31 días de una vez (el mes siguiente fallaba a fin de mes)',async()=>{
+ const urls=[];global.fetch=async u=>{urls.push(u);return {ok:true,json:async()=>({'2026-12-02':{slots:['2026-12-02T09:00:00-03:00']}})}};process.env.MEG_GHL_API_KEY='k';
+ const h=require('../server/reserva-handler.cjs');let out;await h({method:'GET',query:{accion:'horarios',desde:'2099-12-01',tz:'America/Argentina/Cordoba'},headers:{}},{setHeader(){},status(){return this},json(x){out=x}});
+ assert.ok(urls.length>=2);for(const u of urls){const q=new URL(u).searchParams;assert.ok(q.get('endDate')-q.get('startDate')<=31*86400000);}
+ assert.deepEqual(out.dias['2026-12-02'],['2026-12-02T09:00:00-03:00']);});

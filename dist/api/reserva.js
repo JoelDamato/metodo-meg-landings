@@ -9,11 +9,16 @@ const origins=['https://metodo.matirandazzook.com','https://meg-landings-wally.v
 const key=()=>process.env.MEG_GHL_API_KEY;
 const ghl=(path,opt={})=>fetch(GHL+path,{...opt,headers:{Authorization:'Bearer '+key(),Version:opt.version||'2021-04-15','Content-Type':'application/json'},signal:AbortSignal.timeout(20000)});
 
+// GHL rechaza pedidos de más de 31 días («Date range cannot be more than 31 days»): se piden en tramos de 30.
+const SPAN=30*86400000;
 async function freeSlots(from,to,tz){
- const r=await ghl(`/calendars/${CALENDAR}/free-slots?startDate=${from}&endDate=${to}&timezone=${encodeURIComponent(tz)}`);
- if(!r.ok)throw Error('slots '+r.status);
- const d=await r.json();const days={};
- for(const [day,v] of Object.entries(d))if(/^\d{4}-\d{2}-\d{2}$/.test(day)&&v?.slots?.length)days[day]=v.slots;
+ const days={};
+ for(let a=from;a<to;a+=SPAN){
+  const r=await ghl(`/calendars/${CALENDAR}/free-slots?startDate=${a}&endDate=${Math.min(a+SPAN,to)}&timezone=${encodeURIComponent(tz)}`);
+  if(!r.ok)throw Error('slots '+r.status);
+  const d=await r.json();
+  for(const [day,v] of Object.entries(d))if(/^\d{4}-\d{2}-\d{2}$/.test(day)&&v?.slots?.length)days[day]=[...new Set([...(days[day]||[]),...v.slots])].sort();
+ }
  return days;
 }
 
