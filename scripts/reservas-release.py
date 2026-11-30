@@ -5,7 +5,7 @@ from pathlib import Path
 import json,shutil
 root=Path(__file__).resolve().parents[1];out=root/'dist'
 q=json.loads((root/'server/reserva-questions.json').read_text())['fields']
-preguntas=json.dumps([{'id':f['id'],'label':f['label'],'picklistOptions':f['picklistOptions']} for f in q],ensure_ascii=False)
+preguntas=json.dumps([{k:f[k] for k in ('id','label','picklistOptions','showIf') if k in f} for f in q],ensure_ascii=False)
 (out/'reservas.html').write_text((root/'web/reservas.html').read_text().replace('__PREGUNTAS__',preguntas))
 shutil.copyfile(root/'web/reservas.js',out/'reservas.js')
 (out/'server').mkdir(exist_ok=True);(out/'api').mkdir(exist_ok=True)

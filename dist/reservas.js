@@ -18,7 +18,18 @@
   s.appendChild(new Option('Seleccionar',''));for(const o of q.picklistOptions)s.appendChild(new Option(o,o));
   s.addEventListener('change',()=>s.classList.toggle('has',!!s.value));
   d.append(l,s);box.appendChild(d);
+  if(q.showIf)d.dataset.showIf=JSON.stringify(q.showIf);
  }
+ // Pregunta condicional (como en /metodomeg): la del Excel sólo aparece si en finanzas eligen una opción con Excel.
+ // Oculta queda deshabilitada: no se valida ni se envía.
+ function conditionals(){
+  for(const d of box.querySelectorAll('[data-show-if]')){
+   const c=JSON.parse(d.dataset.showIf),src=$('q_'+c.field),s=d.querySelector('select');
+   const show=!!src&&src.value.includes(c.contains);d.hidden=!show;s.disabled=!show;
+   if(!show){s.value='';s.classList.remove('has')}
+  }
+ }
+ box.addEventListener('change',conditionals);conditionals();
  // Landing de origen: los botones de las landings mandan ?landing_path=/finanzas (attribution.js pondría /reservas).
  const lp=new URLSearchParams(location.search).get('landing_path');
  const setHidden=(n,v)=>{let i=f.querySelector('input[name="'+n+'"]');if(!i){i=document.createElement('input');i.type='hidden';i.name=n;f.appendChild(i)}i.value=v};
@@ -31,7 +42,7 @@
   if(tel.value.replace(/\D/g,'').length<6)return 'Ingresá tu número de WhatsApp.';
   if(nom.value.trim().length<2)return 'Ingresá tu nombre y apellido.';
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('mail').value.trim()))return 'Ingresá un correo electrónico válido.';
-  for(const s of box.querySelectorAll('select'))if(!s.value)return 'Completá todas las preguntas para continuar.';
+  for(const s of box.querySelectorAll('select'))if(!s.disabled&&!s.value)return 'Completá todas las preguntas para continuar.';
   return '';
  }
 
@@ -115,7 +126,7 @@
    $('fmsg').textContent=d.yaReservada?'Ya tenías tu llamada reservada con estos datos. Te confirmamos por WhatsApp.':'Reservaste el '+fecha+' a las '+chosen.slice(11,16)+' hs. Te confirmamos por WhatsApp.';
    $('final').scrollIntoView({behavior:reduce,block:'center'});
    pixel(d);
-   if(d.path&&d.path.startsWith('/gracias/'))setTimeout(()=>location.assign(d.path),5000);
+   if(d.path&&d.path.startsWith('/gracias/'))setTimeout(()=>location.assign(d.path),8000);
   }catch(x){err2.textContent=x.message;btn.disabled=false;btn.textContent='Confirmar mi llamada'}
   finally{sending=false}
  });

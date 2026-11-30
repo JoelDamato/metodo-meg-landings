@@ -1,5 +1,5 @@
 {
- "_nota": "Preguntas de /reservas (SOL-261125-16). Opciones idénticas a los campos de GHL; el orden es el de la página.",
+ "_nota": "Preguntas de /reservas (SOL-261125-16). Opciones idénticas a los campos de GHL; el orden es el de la página. La del Excel sólo aparece (y sólo es obligatoria) si en finanzas eligen una opción con Excel, igual que en /metodomeg (Walter 30-11).",
  "fields": [
   {
    "id": "auI2TkFngL0NXTEDjMiy",
@@ -17,6 +17,31 @@
     "Otro"
    ],
    "type": "multiple_options"
+  },
+  {
+   "id": "2sg2SekJNPo7FQMGrGJS",
+   "label": "¿Cómo registrás y manejás hoy las finanzas de tu empresa?",
+   "picklistOptions": [
+    "Solamente con sistema de gestión",
+    "Con sistema de gestión y planillas Excel",
+    "Solamente con planillas Excel",
+    "Tenemos sistema de gestión pero casi no lo usamos",
+    "Registro todo en un cuaderno / no tengo nada sistematizado"
+   ],
+   "type": "single_options"
+  },
+  {
+   "id": "DKxaXQRPf3AdTwIqAXJl",
+   "label": "¿En tu Excel tenés cargados los datos detallados de tus compras y ventas (producto y precio)?",
+   "picklistOptions": [
+    "Sí",
+    "No"
+   ],
+   "type": "single_options",
+   "showIf": {
+    "field": "2sg2SekJNPo7FQMGrGJS",
+    "contains": "Excel"
+   }
   },
   {
    "id": "PddCUxnULUR7V2KwinRk",

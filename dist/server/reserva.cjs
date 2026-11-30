@@ -2,21 +2,25 @@
 // y calendario propio contra el calendario real de GHL (horarios libres y cita creados por API, sin salir de la página).
 // Preguntas confirmadas por Walter el 25-11 13:17/13:24: nombre y apellido en un campo, WhatsApp, email,
 // modelo de negocio, facturación, urgencia («¿Cuándo te gustaría empezar…?»), capital y decisor.
+// Walter 30-11: vuelve «¿Cómo registrás las finanzas?» con la condicional del Excel, como en /metodomeg; la llamada previa de 10 min no.
 const crypto=require('node:crypto');
 const LOCATION='WU2z8kl23Dr3IyBW1hv5';
 const CALENDAR=process.env.MEG_RESERVAS_CALENDAR_ID||'lPdipJGxlyfyyZFPH7wq';
 const allowedPaths=['/','/finanzas','/costos','/rentabilidad','/metodo','/metodomeg'];
 const utmFields={utm_source:'k96ikVbLB6JfxXSE2DG1',utm_medium:'sitlucva1eFh1SgpxWLq',utm_campaign:'rI1TDim3BRrjF5IoC7r2',utm_content:'8sD386EIim4vYYrwRMXd',utm_term:'5upv4d9nF42Q56X2jdP1',fbclid:'W9nmlqGjevDucBnlVQbq'};
 const questions=require('./reserva-questions.json').fields;
-const REVENUE='PddCUxnULUR7V2KwinRk',CAPITAL='s1ftWyoSj9TTkKdJNNhF',MODEL='auI2TkFngL0NXTEDjMiy';
+const REVENUE='PddCUxnULUR7V2KwinRk',CAPITAL='s1ftWyoSj9TTkKdJNNhF',MODEL='auI2TkFngL0NXTEDjMiy',SYSTEM='2sg2SekJNPo7FQMGrGJS',EXCEL='DKxaXQRPf3AdTwIqAXJl';
+const opts=id=>questions.find(f=>f.id===id).picklistOptions;
+const visible=(f,answers)=>!f.showIf||String(answers[f.showIf.field]||'').includes(f.showIf.contains);
 const str=(v,n=500)=>typeof v==='string'?v.trim().slice(0,n):'';
 
-// Regla de aplica de Walter (24-11, SOL-261124-24) sin la pregunta de cómo registra las finanzas, que ya no está:
-// no aplica si factura menos de 10.000 USD al mes; el resto aplica. «Aplica +» (lead de calidad) = aplica y tiene capital.
+// Regla de aplica de Walter (24-11, SOL-261124-24): NO aplica si factura menos de 10.000 USD al mes, si lleva las
+// finanzas en un cuaderno / nada sistematizado, o si usa solamente Excel y en el Excel no tiene cargadas compras y ventas.
+// El resto aplica. «Aplica +» (lead de calidad) = aplica y tiene capital.
 function classify(answers){
- const revenue=questions.find(f=>f.id===REVENUE).picklistOptions;
- const capital=questions.find(f=>f.id===CAPITAL).picklistOptions;
- const result=answers[REVENUE]===revenue[revenue.length-1]?'no_aplica':'aplica';
+ const revenue=opts(REVENUE),system=opts(SYSTEM),capital=opts(CAPITAL);
+ const no=answers[REVENUE]===revenue[revenue.length-1]||answers[SYSTEM]===system[4]||(answers[SYSTEM]===system[2]&&answers[EXCEL]==='No');
+ const result=no?'no_aplica':'aplica';
  return {result,quality:result==='aplica'&&capital.slice(1).includes(answers[CAPITAL])};
 }
 
@@ -34,7 +38,7 @@ function payload(b){
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Ingresá un correo electrónico válido.');
  const [firstName,...rest]=name.split(' ');
  const answers={},customFields=[];
- for(const f of questions){const value=str(b[f.id]);if(!f.picklistOptions.includes(value))throw Error('Completá todas las preguntas para continuar.');answers[f.id]=value;customFields.push({id:f.id,field_value:f.type==='multiple_options'?[value]:value});}
+ for(const f of questions){if(!visible(f,answers))continue;const value=str(b[f.id]);if(!f.picklistOptions.includes(value))throw Error('Completá todas las preguntas para continuar.');answers[f.id]=value;customFields.push({id:f.id,field_value:f.type==='multiple_options'?[value]:value});}
  const {result,quality}=classify(answers);
  const landing=allowedPaths.includes(b.landing_path)?b.landing_path:'/';
  const url=new URL('https://metodo.matirandazzook.com'+landing);

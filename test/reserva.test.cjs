@@ -1,14 +1,23 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {payload,classify,sign,verify}=require('../server/reserva.cjs');const q=require('../server/reserva-questions.json').fields;
-function input(){const b={name:'  Prueba   Claude QA ',country:'54',phone:'11 5555-1234',email:'QA@Example.com',landing_path:'/finanzas',utm_source:'meta',utm_campaign:'c1',fbclid:'x'};for(const f of q)b[f.id]=f.picklistOptions[0];return b;}
-test('ocho preguntas: nombre y apellido en un campo, WhatsApp con país, email y las 5 de GHL',()=>{
+function input(){const b={name:'  Prueba   Claude QA ',country:'54',phone:'11 5555-1234',email:'QA@Example.com',landing_path:'/finanzas',utm_source:'meta',utm_campaign:'c1',fbclid:'x'};for(const f of q)if(!f.showIf)b[f.id]=f.picklistOptions[0];return b;}
+test('nombre y apellido en un campo, WhatsApp con país, email y las preguntas de GHL',()=>{
  const p=payload(input());assert.equal(p.data.firstName,'Prueba');assert.equal(p.data.lastName,'Claude QA');assert.equal(p.data.phone,'+5491155551234');assert.equal(p.data.email,'qa@example.com');
  assert.deepEqual(p.data.customFields.find(f=>f.id==='auI2TkFngL0NXTEDjMiy').field_value,['Reventa minorista']);
  assert.equal(p.data.customFields.find(f=>f.id==='a2H1LZ5GVQGhfqr34ZbI').field_value,'Es una prioridad, quiero arrancar ahora.');
  assert.equal(p.data.customFields.find(f=>f.id==='DC17cPmLtcRSKjQufUFa').field_value,'Aplica');
  assert.ok(p.data.lastAttributionSource.url.startsWith('https://metodo.matirandazzook.com/finanzas?'));assert.equal(p.data.lastAttributionSource.fbclid,'x');
- assert.equal(q.length,5);assert.ok(!q.some(f=>['2sg2SekJNPo7FQMGrGJS','DKxaXQRPf3AdTwIqAXJl','UEEQfDnRFOW78au7KUkV','EAA7ulVA29hb0LeAKQYg','0xbzKxaNJNPvr5xMHmlY'].includes(f.id)));});
-test('no aplica sólo con menos de 10.000 USD; aplica + con capital',()=>{
+ assert.equal(p.data.customFields.find(f=>f.id==='2sg2SekJNPo7FQMGrGJS').field_value,'Solamente con sistema de gestión');
+ assert.ok(!p.data.customFields.some(f=>f.id==='DKxaXQRPf3AdTwIqAXJl'),'sin Excel en finanzas, la pregunta del Excel no se manda');
+ assert.equal(q.length,7);assert.ok(!q.some(f=>['UEEQfDnRFOW78au7KUkV','EAA7ulVA29hb0LeAKQYg','0xbzKxaNJNPvr5xMHmlY'].includes(f.id)),'sin B2B/B2C ni llamada previa de 10 min');
+ const full=require('../server/questions.json').fields;for(const f of q){const o=full.find(x=>x.id===f.id);if(o)assert.deepEqual(f.picklistOptions,o.picklistOptions,f.label);}});
+test('condicional del Excel: obligatoria sólo si en finanzas eligen una opción con Excel',()=>{
+ const S='2sg2SekJNPo7FQMGrGJS',X='DKxaXQRPf3AdTwIqAXJl';
+ for(const sys of ['Con sistema de gestión y planillas Excel','Solamente con planillas Excel']){const b=input();b[S]=sys;assert.throws(()=>payload(b),/Completá/);b[X]='Sí';assert.equal(payload(b).data.customFields.find(f=>f.id===X).field_value,'Sí');}
+ const b=input();b[S]='Tenemos sistema de gestión pero casi no lo usamos';b[X]='No';const p=payload(b);assert.ok(!p.data.customFields.some(f=>f.id===X));assert.equal(p.result,'aplica');});
+test('regla de Walter: no aplica <10.000 USD, cuaderno o sólo Excel sin datos; aplica + con capital',()=>{
+ const S='2sg2SekJNPo7FQMGrGJS',X='DKxaXQRPf3AdTwIqAXJl';
+ for(const [sys,xl,exp] of [['Registro todo en un cuaderno / no tengo nada sistematizado',undefined,'no_aplica'],['Solamente con planillas Excel','No','no_aplica'],['Solamente con planillas Excel','Sí','aplica'],['Con sistema de gestión y planillas Excel','No','aplica'],['Tenemos sistema de gestión pero casi no lo usamos',undefined,'aplica']]){const c=input();c[S]=sys;if(xl)c[X]=xl;assert.equal(payload(c).result,exp,sys+' / '+xl);}
  const b=input();b.PddCUxnULUR7V2KwinRk='Menos de 10.000 USD al mes';assert.equal(payload(b).result,'no_aplica');
  b.PddCUxnULUR7V2KwinRk='Entre 10.000 y 30.000 USD al mes';assert.equal(payload(b).result,'aplica');assert.equal(payload(b).quality,false);
  b.s1ftWyoSj9TTkKdJNNhF='Entre USD 3.500 y 4.500.';assert.equal(payload(b).quality,true);});
