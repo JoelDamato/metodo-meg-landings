@@ -19,6 +19,7 @@ test('regla de Walter: no aplica <10.000 USD, cuaderno o sólo Excel sin datos; 
  const S='2sg2SekJNPo7FQMGrGJS',X='DKxaXQRPf3AdTwIqAXJl';
  for(const [sys,xl,exp] of [['Registro todo en un cuaderno / no tengo nada sistematizado',undefined,'no_aplica'],['Solamente con planillas Excel','No','no_aplica'],['Solamente con planillas Excel','Sí','aplica'],['Con sistema de gestión y planillas Excel','No','aplica'],['Tenemos sistema de gestión pero casi no lo usamos',undefined,'aplica']]){const c=input();c[S]=sys;if(xl)c[X]=xl;assert.equal(payload(c).result,exp,sys+' / '+xl);}
  const b=input();b.PddCUxnULUR7V2KwinRk='Menos de 10.000 USD al mes';assert.equal(payload(b).result,'no_aplica');
+ b.s1ftWyoSj9TTkKdJNNhF='Entre USD 8.000 y 15.000.';assert.deepEqual([payload(b).result,payload(b).quality,payload(b).motivo,payload(b).data.tags],['aplica',false,null,[]]);b.s1ftWyoSj9TTkKdJNNhF='No cuento con el capital suficiente en este momento.';
  b.PddCUxnULUR7V2KwinRk='Entre 10.000 y 30.000 USD al mes';assert.equal(payload(b).result,'aplica');assert.equal(payload(b).quality,false);
  b.s1ftWyoSj9TTkKdJNNhF='Entre USD 3.500 y 4.500.';assert.equal(payload(b).quality,true);});
 test('rechaza opciones inventadas, sin teléfono o sin nombre',()=>{

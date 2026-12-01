@@ -19,11 +19,13 @@ const str=(v,n=500)=>typeof v==='string'?v.trim().slice(0,n):'';
 // El resto aplica. «Aplica +» (lead de calidad) = aplica y tiene capital.
 function classify(answers){
  const revenue=opts(REVENUE),system=opts(SYSTEM),capital=opts(CAPITAL);
- const no=answers[REVENUE]===revenue[revenue.length-1]||answers[SYSTEM]===system[4]||(answers[SYSTEM]===system[2]&&answers[EXCEL]==='No');
+ const sinCapital=answers[CAPITAL]===capital[0],menos10k=answers[REVENUE]===revenue[revenue.length-1];
+ // Walter 01-12 (SOL-261201-08): menos de 10.000 USD CON capital para invertir sí puede agendar (calendario sin Patricia: nunca es «Aplica +»).
+ const no=(menos10k&&sinCapital)||answers[SYSTEM]===system[4]||(answers[SYSTEM]===system[2]&&answers[EXCEL]==='No');
  const result=no?'no_aplica':'aplica';
  // Motivo del «no aplica» (SOL-261201-08): decide qué plantilla de WhatsApp recibe. Si cae en varios, el orden es cuaderno, Excel sin datos, menos de 10.000.
  const motivo=!no?null:answers[SYSTEM]===system[4]?'cuaderno':(answers[SYSTEM]===system[2]&&answers[EXCEL]==='No')?'excel':'menos10k';
- return {result,motivo,quality:result==='aplica'&&capital.slice(1).includes(answers[CAPITAL])};
+ return {result,motivo,quality:result==='aplica'&&!menos10k&&capital.slice(1).includes(answers[CAPITAL])};
 }
 
 function payload(b){
