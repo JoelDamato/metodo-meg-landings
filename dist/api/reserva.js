@@ -4,6 +4,8 @@
 //   POST {accion:'reservar', comprobante, inicio, tz} → crea la cita para ese contacto
 const {payload,sign,verify,validTimezone,LOCATION,CALENDAR}=require('../server/reserva.cjs');
 const routing=require('../server/thank-you-routing.cjs');
+// Al confirmar la cita va a la thank you publicada que usa hoy el flujo actual (Walter 1/12 14:57, SOL-261201-06).
+const GRACIAS='https://meg.matirandazzook.com/gracias-por-agendar';
 const GHL='https://services.leadconnectorhq.com';
 const origins=['https://metodo.matirandazzook.com','https://meg-landings-wally.vercel.app',...String(process.env.MEG_EXTRA_ORIGINS||'').split(',').filter(Boolean)];
 const key=()=>process.env.MEG_GHL_API_KEY;
@@ -48,14 +50,14 @@ async function reservar(b,res){
  // Si ya reservó con este formulario, no se crea otra cita.
  const prev=await ghl(`/contacts/${encodeURIComponent(r.id)}/appointments`,{version:'2021-07-28'}).then(x=>x.ok?x.json():{}).catch(()=>({}));
  const done=(prev.events||[]).find(e=>e.calendarId===CALENDAR&&!['cancelled','invalid'].includes(e.appointmentStatus)&&Date.parse(String(e.dateAdded||'').replace(' ','T'))>r.at-5000);
- if(done)return res.json({ok:true,yaReservada:true,path:'/gracias/general',appointmentId:done.id,quality:r.q===1});
+ if(done)return res.json({ok:true,yaReservada:true,path:GRACIAS,appointmentId:done.id,quality:r.q===1});
  // El horario tiene que seguir libre (otra persona pudo tomarlo mientras completaba).
  const day=new Date(t);const slots=await freeSlots(t-86400000,t+86400000,tz);
  if(!Object.values(slots).flat().some(s=>Date.parse(s)===t))return res.status(409).json({error:'Ese horario se acaba de ocupar. Elegí otro, por favor.',ocupado:true});
  const c=await ghl('/calendars/events/appointments',{method:'POST',body:JSON.stringify({calendarId:CALENDAR,locationId:LOCATION,contactId:r.id,startTime:new Date(t).toISOString(),appointmentStatus:'confirmed',toNotify:true})});
  const a=await c.json().catch(()=>({}));
  if(!c.ok||!a.id){console.error('GHL appointment rejected',c.status,JSON.stringify(a).slice(0,300));return res.status(502).json({error:'No pudimos reservar ese horario. Probá con otro o intentá nuevamente.'});}
- return res.json({ok:true,inicio:a.startTime||day.toISOString(),path:'/gracias/general',appointmentId:a.id,quality:r.q===1});
+ return res.json({ok:true,inicio:a.startTime||day.toISOString(),path:GRACIAS,appointmentId:a.id,quality:r.q===1});
 }
 
 module.exports=async function(req,res){
