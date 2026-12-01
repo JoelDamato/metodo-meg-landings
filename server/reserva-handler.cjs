@@ -48,14 +48,14 @@ async function reservar(b,res){
  // Si ya reservó con este formulario, no se crea otra cita.
  const prev=await ghl(`/contacts/${encodeURIComponent(r.id)}/appointments`,{version:'2021-07-28'}).then(x=>x.ok?x.json():{}).catch(()=>({}));
  const done=(prev.events||[]).find(e=>e.calendarId===CALENDAR&&!['cancelled','invalid'].includes(e.appointmentStatus)&&Date.parse(String(e.dateAdded||'').replace(' ','T'))>r.at-5000);
- if(done)return res.json({ok:true,yaReservada:true,path:routing.resolve(r.rubro)||'/gracias/general',appointmentId:done.id,quality:r.q===1});
+ if(done)return res.json({ok:true,yaReservada:true,path:'/gracias/general',appointmentId:done.id,quality:r.q===1});
  // El horario tiene que seguir libre (otra persona pudo tomarlo mientras completaba).
  const day=new Date(t);const slots=await freeSlots(t-86400000,t+86400000,tz);
  if(!Object.values(slots).flat().some(s=>Date.parse(s)===t))return res.status(409).json({error:'Ese horario se acaba de ocupar. Elegí otro, por favor.',ocupado:true});
  const c=await ghl('/calendars/events/appointments',{method:'POST',body:JSON.stringify({calendarId:CALENDAR,locationId:LOCATION,contactId:r.id,startTime:new Date(t).toISOString(),appointmentStatus:'confirmed',toNotify:true})});
  const a=await c.json().catch(()=>({}));
  if(!c.ok||!a.id){console.error('GHL appointment rejected',c.status,JSON.stringify(a).slice(0,300));return res.status(502).json({error:'No pudimos reservar ese horario. Probá con otro o intentá nuevamente.'});}
- return res.json({ok:true,inicio:a.startTime||day.toISOString(),path:routing.resolve(r.rubro)||'/gracias/general',appointmentId:a.id,quality:r.q===1});
+ return res.json({ok:true,inicio:a.startTime||day.toISOString(),path:'/gracias/general',appointmentId:a.id,quality:r.q===1});
 }
 
 module.exports=async function(req,res){
