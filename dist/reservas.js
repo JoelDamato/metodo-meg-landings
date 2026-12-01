@@ -37,6 +37,11 @@
 
  const open=()=>{if(nom.value.trim().length>=1)more.classList.add('open')};
  nom.addEventListener('input',open);tel.addEventListener('input',open);
+ // Pixel (SOL-261124-24, Walter 1/12): InicioRegistro una sola vez, cuando empieza a completar el formulario.
+ const fb=(...a)=>{if(typeof window.fbq==='function')window.fbq(...a)};
+ const sid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);let inicio=false;
+ const empezo=()=>{if(inicio)return;inicio=true;fb('trackCustom','InicioRegistro',{},{eventID:'inicio_'+sid})};
+ f.addEventListener('input',empezo);f.addEventListener('change',empezo);
 
  function validate(){
   if(tel.value.replace(/\D/g,'').length<6)return 'Ingresá tu número de WhatsApp.';
@@ -101,6 +106,8 @@
    const body=Object.fromEntries(new FormData(f));body.accion='registro';
    const r=await fetch('/api/reserva',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
    const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw Error(d.error||'No pudimos guardar tus datos. Intentá nuevamente.');
+   // CompleteRegistration: el registro de los datos quedó guardado (aplique o no).
+   fb('track','CompleteRegistration',{aplica:d.aplica?'si':'no'},{eventID:'registro_'+sid});
    $('step1').style.display='none';$('s1').classList.remove('on');$('s2').classList.add('on');
    if(!d.aplica){cal.style.display='none';const fin=$('final');fin.classList.add('show','no');$('fok').textContent='i';$('ftit').textContent='Gracias por completar tus datos';$('fmsg').textContent='Por las respuestas que indicaste, en este momento tu empresa no aplica a esta llamada.';fin.scrollIntoView({behavior:reduce,block:'center'});return}
    comprobante=d.comprobante;cal.classList.add('on');
@@ -112,8 +119,9 @@
 
  // ---- Paso 2: Confirmar ----
  function pixel(r){if(typeof window.fbq!=='function'||!r.appointmentId)return;const rubro=(f.querySelector('[name="auI2TkFngL0NXTEDjMiy"]')||{}).value||'';
-  window.fbq('trackCustom','LlamadaAgendada',{lead_calidad:r.quality?'si':'no',modelo_negocio:rubro},{eventID:'llamada_'+r.appointmentId});
-  if(r.quality)window.fbq('track','Schedule',{modelo_negocio:rubro},{eventID:'schedule_'+r.appointmentId});}
+  // Walter 1/12: lead de calidad (aplica + capital) → Schedule; el resto → LlamadaAgendada. Uno solo por cita.
+  if(r.quality)window.fbq('track','Schedule',{modelo_negocio:rubro},{eventID:'schedule_'+r.appointmentId});
+  else window.fbq('trackCustom','LlamadaAgendada',{lead_calidad:'no',modelo_negocio:rubro},{eventID:'llamada_'+r.appointmentId});}
  $('book').addEventListener('click',async()=>{
   if(!chosen||sending)return;const btn=$('book');sending=true;btn.disabled=true;btn.textContent='Reservando…';err2.textContent='';
   try{

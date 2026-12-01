@@ -5,8 +5,9 @@
  // Pixel de Meta (SOL-261124-24): LlamadaAgendada en toda cita confirmada; Schedule sólo si es lead de calidad.
  // eventID con el id de la cita, para que Meta no cuente dos veces lo mismo.
  const fired=new Set();function pixel(r){const id=r.appointmentId;if(!id||fired.has(id)||typeof window.fbq!=='function')return;fired.add(id);const rubro=(f.querySelector('[name="auI2TkFngL0NXTEDjMiy"]')||{}).value||'';
- window.fbq('trackCustom','LlamadaAgendada',{lead_calidad:r.quality?'si':'no',modelo_negocio:rubro},{eventID:'llamada_'+id});
- if(r.quality)window.fbq('track','Schedule',{modelo_negocio:rubro},{eventID:'schedule_'+id});}
+ // Walter 1/12: calidad (aplica + capital) → Schedule; el resto → LlamadaAgendada. Uno solo por cita.
+ if(r.quality)window.fbq('track','Schedule',{modelo_negocio:rubro},{eventID:'schedule_'+id});
+ else window.fbq('trackCustom','LlamadaAgendada',{lead_calidad:'no',modelo_negocio:rubro},{eventID:'llamada_'+id});}
  f.addEventListener('submit',async e=>{e.preventDefault();if(!f.reportValidity())return;
  const button=f.querySelector('[type="submit"]');if(button.disabled)return;
  const target=document.getElementById('qualification-result');target.hidden=false;target.textContent='Guardando tus datos…';button.disabled=true;
