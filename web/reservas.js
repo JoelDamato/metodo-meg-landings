@@ -109,7 +109,7 @@
    // CompleteRegistration: el registro de los datos quedó guardado (aplique o no).
    fb('track','CompleteRegistration',{aplica:d.aplica?'si':'no'},{eventID:'registro_'+sid});
    $('step1').style.display='none';$('s1').classList.remove('on');$('s2').classList.add('on');
-   if(!d.aplica){cal.style.display='none';const fin=$('final');fin.classList.add('show','no');$('fok').textContent='i';$('ftit').textContent='Gracias por completar tus datos';$('fmsg').textContent='Por las respuestas que indicaste, en este momento tu empresa no aplica a esta llamada.';fin.scrollIntoView({behavior:reduce,block:'center'});return}
+   if(!d.aplica){cal.style.display='none';const fin=$('final');fin.classList.add('show','no');$('fok').textContent='i';$('ftit').textContent='Gracias por completar tus datos';$('fmsg').textContent='Por las respuestas que indicaste, por tus respuestas todavía no podemos asignarte una llamada. Te escribimos por WhatsApp al número que dejaste para contarte cómo seguir.';fin.scrollIntoView({behavior:reduce,block:'center'});return}
    comprobante=d.comprobante;cal.classList.add('on');
    grid.querySelectorAll('button.av').forEach(b=>b.disabled=false);
    cal.scrollIntoView({behavior:reduce,block:'start'});

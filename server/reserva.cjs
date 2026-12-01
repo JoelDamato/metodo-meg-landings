@@ -21,7 +21,9 @@ function classify(answers){
  const revenue=opts(REVENUE),system=opts(SYSTEM),capital=opts(CAPITAL);
  const no=answers[REVENUE]===revenue[revenue.length-1]||answers[SYSTEM]===system[4]||(answers[SYSTEM]===system[2]&&answers[EXCEL]==='No');
  const result=no?'no_aplica':'aplica';
- return {result,quality:result==='aplica'&&capital.slice(1).includes(answers[CAPITAL])};
+ // Motivo del «no aplica» (SOL-261201-08): decide qué plantilla de WhatsApp recibe. Si cae en varios, el orden es cuaderno, Excel sin datos, menos de 10.000.
+ const motivo=!no?null:answers[SYSTEM]===system[4]?'cuaderno':(answers[SYSTEM]===system[2]&&answers[EXCEL]==='No')?'excel':'menos10k';
+ return {result,motivo,quality:result==='aplica'&&capital.slice(1).includes(answers[CAPITAL])};
 }
 
 function payload(b){
@@ -39,13 +41,13 @@ function payload(b){
  const [firstName,...rest]=name.split(' ');
  const answers={},customFields=[];
  for(const f of questions){if(!visible(f,answers))continue;const value=str(b[f.id]);if(!f.picklistOptions.includes(value))throw Error('Completá todas las preguntas para continuar.');answers[f.id]=value;customFields.push({id:f.id,field_value:f.type==='multiple_options'?[value]:value});}
- const {result,quality}=classify(answers);
+ const {result,quality,motivo}=classify(answers);
  const landing=allowedPaths.includes(b.landing_path)?b.landing_path:'/';
  const url=new URL('https://metodo.matirandazzook.com'+landing);
  for(const k of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','fbclid','gclid','wbraid','gbraid']){const v=str(b[k]);if(v)url.searchParams.set(k,v);}
  for(const [k,id] of Object.entries(utmFields))customFields.push({id,field_value:str(b[k])});
  customFields.push({id:'DC17cPmLtcRSKjQufUFa',field_value:result==='aplica'?'Aplica':'No aplica'});
- return {result,quality,rubro:answers[MODEL],data:{locationId:LOCATION,firstName,lastName:rest.join(' '),name,email,phone:'+'+phone,customFields,lastAttributionSource:{url:url.href,utmSource:str(b.utm_source)||'direct',utmMedium:str(b.utm_medium)||'none',campaign:str(b.utm_campaign),utmContent:str(b.utm_content),utmTerm:str(b.utm_term),fbclid:str(b.fbclid),gclid:str(b.gclid)}}};
+ return {result,quality,motivo,rubro:answers[MODEL],data:{locationId:LOCATION,tags:motivo?['reservas-no-aplica-'+motivo]:[],firstName,lastName:rest.join(' '),name,email,phone:'+'+phone,customFields,lastAttributionSource:{url:url.href,utmSource:str(b.utm_source)||'direct',utmMedium:str(b.utm_medium)||'none',campaign:str(b.utm_campaign),utmContent:str(b.utm_content),utmTerm:str(b.utm_term),fbclid:str(b.fbclid),gclid:str(b.gclid)}}};
 }
 
 // Comprobante firmado: el navegador no puede reservar para otro contacto ni saltear el formulario.

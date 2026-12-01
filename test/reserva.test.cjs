@@ -34,3 +34,12 @@ test('horarios: nunca le pide a GHL más de 31 días de una vez (el mes siguient
  const h=require('../server/reserva-handler.cjs');let out;await h({method:'GET',query:{accion:'horarios',desde:'2099-12-01',tz:'America/Argentina/Cordoba'},headers:{}},{setHeader(){},status(){return this},json(x){out=x}});
  assert.ok(urls.length>=2);for(const u of urls){const q=new URL(u).searchParams;assert.ok(q.get('endDate')-q.get('startDate')<=31*86400000);}
  assert.deepEqual(out.dias['2026-12-02'],['2026-12-02T09:00:00-03:00']);});
+test('no aplica: motivo y etiqueta para la plantilla de WhatsApp (SOL-261201-08)',()=>{
+ const S='2sg2SekJNPo7FQMGrGJS',X='DKxaXQRPf3AdTwIqAXJl';
+ const base=()=>{const c=input();return c;};
+ let c=base();c[S]='Registro todo en un cuaderno / no tengo nada sistematizado';assert.deepEqual([payload(c).motivo,payload(c).data.tags],['cuaderno',['reservas-no-aplica-cuaderno']]);
+ c=base();c[S]='Solamente con planillas Excel';c[X]='No';assert.equal(payload(c).motivo,'excel');
+ c=base();c.PddCUxnULUR7V2KwinRk='Menos de 10.000 USD al mes';assert.deepEqual([payload(c).motivo,payload(c).data.tags],['menos10k',['reservas-no-aplica-menos10k']]);
+ c=base();c.PddCUxnULUR7V2KwinRk='Menos de 10.000 USD al mes';c[S]='Registro todo en un cuaderno / no tengo nada sistematizado';assert.equal(payload(c).motivo,'cuaderno');
+ assert.deepEqual([payload(input()).motivo,payload(input()).data.tags],[null,[]]);
+});
