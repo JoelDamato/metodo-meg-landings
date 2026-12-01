@@ -119,9 +119,9 @@
 
  // ---- Paso 2: Confirmar ----
  function pixel(r){if(typeof window.fbq!=='function'||!r.appointmentId)return;const rubro=(f.querySelector('[name="auI2TkFngL0NXTEDjMiy"]')||{}).value||'';
-  // Walter 1/12: lead de calidad (aplica + capital) → Schedule; el resto → LlamadaAgendada. Uno solo por cita.
-  if(r.quality)window.fbq('track','Schedule',{modelo_negocio:rubro},{eventID:'schedule_'+r.appointmentId});
-  else window.fbq('trackCustom','LlamadaAgendada',{lead_calidad:'no',modelo_negocio:rubro},{eventID:'llamada_'+r.appointmentId});}
+  // Walter 1/12 15:18: LlamadaAgendada en TODA cita confirmada; si es de calidad (aplica + capital) sale además Schedule.
+  window.fbq('trackCustom','LlamadaAgendada',{lead_calidad:r.quality?'si':'no',modelo_negocio:rubro},{eventID:'llamada_'+r.appointmentId});
+  if(r.quality)window.fbq('track','Schedule',{modelo_negocio:rubro},{eventID:'schedule_'+r.appointmentId});}
  $('book').addEventListener('click',async()=>{
   if(!chosen||sending)return;const btn=$('book');sending=true;btn.disabled=true;btn.textContent='Reservando…';err2.textContent='';
   try{
