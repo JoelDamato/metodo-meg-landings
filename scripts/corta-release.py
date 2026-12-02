@@ -68,3 +68,6 @@ for a in s.select('.nav a.brand'):
 s.head.append(BeautifulSoup('<style>.nav .brand,.nav .brand:hover{text-decoration:none!important;cursor:default}</style>','html.parser'))
 p.write_text(str(s))
 print('Barra superior: el nombre lleva a /reservas.')
+
+import runpy
+runpy.run_path(str(root/"scripts/reservas-release.py"))
