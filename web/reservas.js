@@ -7,7 +7,7 @@
  const f=$('f'),more=$('more'),nom=$('nom'),tel=$('tel'),err=$('err'),err2=$('err2'),cal=$('cal'),grid=$('grid');
  const tz=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Argentina/Buenos_Aires'}catch{return 'America/Argentina/Buenos_Aires'}})();
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
- let comprobante=null,chosen=null,sending=false;
+ let comprobante=null,chosen=null,sending=false,agenda='resto';
 
  // Preguntas: mismas opciones que los campos de GHL.
  const box=$('preguntas');
@@ -57,8 +57,8 @@
  const cache={};let selDay=null;
  const key=(y,m)=>y+'-'+String(m+1).padStart(2,'0');
  async function load(y,m){
-  const k=key(y,m);if(cache[k])return cache[k];
-  cache[k]=fetch('/api/reserva?accion=horarios&desde='+k+'-01&tz='+encodeURIComponent(tz)).then(r=>r.ok?r.json():Promise.reject()).then(d=>d.dias||{}).catch(()=>{delete cache[k];return null});
+  const k=agenda+':'+key(y,m);if(cache[k])return cache[k];
+  cache[k]=fetch('/api/reserva?accion=horarios&agenda='+agenda+'&desde='+key(y,m)+'-01&tz='+encodeURIComponent(tz)).then(r=>r.ok?r.json():Promise.reject()).then(d=>d.dias||{}).catch(()=>{delete cache[k];return null});
   return cache[k];
  }
  async function render(){
@@ -111,7 +111,9 @@
    $('step1').style.display='none';$('s1').classList.remove('on');$('s2').classList.add('on');
    if(!d.aplica){cal.style.display='none';const fin=$('final');fin.classList.add('show','no');$('fok').textContent='i';$('ftit').textContent='Gracias por completar tus datos';$('fmsg').textContent='Por las respuestas que indicaste, por tus respuestas todavía no podemos asignarte una llamada. Te escribimos por WhatsApp al número que dejaste para contarte cómo seguir.';fin.scrollIntoView({behavior:reduce,block:'center'});return}
    comprobante=d.comprobante;cal.classList.add('on');
-   grid.querySelectorAll('button.av').forEach(b=>b.disabled=false);
+   // Cada uno ve los horarios del calendario que le toca (SOL-261201-07): «Aplica +» con Patricia, el resto sin ella.
+   if(d.agenda&&d.agenda!==agenda){agenda=d.agenda;selDay=null;$('slots').innerHTML='';$('slt').classList.remove('show');$('book').style.display='none';chosen=null;if((await render())===false&&!$('next').disabled)$('next').click()}
+   else grid.querySelectorAll('button.av').forEach(b=>b.disabled=false);
    cal.scrollIntoView({behavior:reduce,block:'start'});
   }catch(x){err.textContent=x.message;go.disabled=false;go.innerHTML='Continuar <span aria-hidden="true">›</span>'}
   finally{sending=false}
@@ -127,7 +129,7 @@
   try{
    const r=await fetch('/api/reserva',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accion:'reservar',comprobante,inicio:chosen,tz})});
    const d=await r.json().catch(()=>({}));
-   if(!r.ok||!d.ok){if(d.ocupado){delete cache[key(view.y,view.m)];await render();const dias=await load(view.y,view.m);showSlots(selDay,(dias&&dias[selDay])||[])}throw Error(d.error||'No pudimos reservar ese horario. Intentá nuevamente.')}
+   if(!r.ok||!d.ok){if(d.ocupado){delete cache[agenda+':'+key(view.y,view.m)];await render();const dias=await load(view.y,view.m);showSlots(selDay,(dias&&dias[selDay])||[])}throw Error(d.error||'No pudimos reservar ese horario. Intentá nuevamente.')}
    const when=new Date(chosen.slice(0,19)+'Z');
    const fecha=new Intl.DateTimeFormat('es',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(when).replace(',','');
    cal.style.display='none';$('final').classList.add('show');
