@@ -78,7 +78,7 @@
       "label": "En caso de decidir trabajar con nosotros, ¿existe alguien más que deba estar presente en la videoconferencia para tomar la decisión?",
       "picklistOptions": [
         "No, decido yo.",
-        "No, decido junto con alguien más (socio, familiar o pareja)."
+        "Sí, decido junto con alguien más (socio, familiar o pareja)."
       ],
       "type": "single_options"
     },
