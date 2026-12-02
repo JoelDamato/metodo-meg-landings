@@ -19,7 +19,7 @@ test('regla de Walter: no aplica <10.000 USD, cuaderno o sólo Excel sin datos; 
  const S='2sg2SekJNPo7FQMGrGJS',X='DKxaXQRPf3AdTwIqAXJl';
  for(const [sys,xl,exp] of [['Registro todo en un cuaderno / no tengo nada sistematizado',undefined,'no_aplica'],['Solamente con planillas Excel','No','no_aplica'],['Solamente con planillas Excel','Sí','aplica'],['Con sistema de gestión y planillas Excel','No','aplica'],['Tenemos sistema de gestión pero casi no lo usamos',undefined,'aplica']]){const c=input();c[S]=sys;if(xl)c[X]=xl;assert.equal(payload(c).result,exp,sys+' / '+xl);}
  const b=input();b.PddCUxnULUR7V2KwinRk='Menos de 10.000 USD al mes';assert.equal(payload(b).result,'no_aplica');
- b.s1ftWyoSj9TTkKdJNNhF='Entre USD 8.000 y 15.000.';assert.deepEqual([payload(b).result,payload(b).quality,payload(b).motivo,payload(b).data.tags],['aplica',false,null,[]]);b.s1ftWyoSj9TTkKdJNNhF='No cuento con el capital suficiente en este momento.';
+ b.s1ftWyoSj9TTkKdJNNhF='Entre USD 8.000 y 15.000.';assert.deepEqual([payload(b).result,payload(b).quality,payload(b).motivo,payload(b).tags],['aplica',false,null,[]]);b.s1ftWyoSj9TTkKdJNNhF='No cuento con el capital suficiente en este momento.';
  b.PddCUxnULUR7V2KwinRk='Entre 10.000 y 30.000 USD al mes';assert.equal(payload(b).result,'aplica');assert.equal(payload(b).quality,false);
  b.s1ftWyoSj9TTkKdJNNhF='Entre USD 3.500 y 4.500.';assert.equal(payload(b).quality,true);});
 test('rechaza opciones inventadas, sin teléfono o sin nombre',()=>{
@@ -38,9 +38,10 @@ test('horarios: nunca le pide a GHL más de 31 días de una vez (el mes siguient
 test('no aplica: motivo y etiqueta para la plantilla de WhatsApp (SOL-261201-08)',()=>{
  const S='2sg2SekJNPo7FQMGrGJS',X='DKxaXQRPf3AdTwIqAXJl';
  const base=()=>{const c=input();return c;};
- let c=base();c[S]='Registro todo en un cuaderno / no tengo nada sistematizado';assert.deepEqual([payload(c).motivo,payload(c).data.tags],['cuaderno',['reservas-no-aplica-cuaderno']]);
+ let c=base();c[S]='Registro todo en un cuaderno / no tengo nada sistematizado';assert.deepEqual([payload(c).motivo,payload(c).tags],['cuaderno',['reservas-no-aplica-cuaderno']]);
  c=base();c[S]='Solamente con planillas Excel';c[X]='No';assert.equal(payload(c).motivo,'excel');
- c=base();c.PddCUxnULUR7V2KwinRk='Menos de 10.000 USD al mes';assert.deepEqual([payload(c).motivo,payload(c).data.tags],['menos10k',['reservas-no-aplica-menos10k']]);
+ c=base();c.PddCUxnULUR7V2KwinRk='Menos de 10.000 USD al mes';assert.deepEqual([payload(c).motivo,payload(c).tags],['menos10k',['reservas-no-aplica-menos10k']]);
  c=base();c.PddCUxnULUR7V2KwinRk='Menos de 10.000 USD al mes';c[S]='Registro todo en un cuaderno / no tengo nada sistematizado';assert.equal(payload(c).motivo,'cuaderno');
- assert.deepEqual([payload(input()).motivo,payload(input()).data.tags],[null,[]]);
+ assert.deepEqual([payload(input()).motivo,payload(input()).tags],[null,[]]);
 });
+test('la etiqueta de no aplica no va en el upsert (GHL pisaría las etiquetas del contacto)',()=>{let c=input();c.PddCUxnULUR7V2KwinRk='Menos de 10.000 USD al mes';c.s1ftWyoSj9TTkKdJNNhF='No cuento con el capital suficiente en este momento.';const p=payload(c);assert.equal(p.data.tags,undefined);assert.deepEqual(p.tags,['reservas-no-aplica-menos10k']);assert.equal(payload(input()).data.tags,undefined);});

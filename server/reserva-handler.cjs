@@ -29,6 +29,8 @@ async function registro(b,res){
  const r=await ghl('/contacts/upsert',{method:'POST',version:'2021-07-28',body:JSON.stringify(p.data)});
  const d=await r.json().catch(()=>({}));
  if(!r.ok||!d.contact?.id){console.error('GHL registration rejected',r.status);return res.status(502).json({error:'No pudimos guardar tus datos. Revisá que estén bien e intentá nuevamente.'});}
+ // Etiqueta de «no aplica» (dispara el WhatsApp de SOL-261201-08): se SUMA, sin pisar las que ya tiene el contacto.
+ if(p.tags.length){const t=await ghl(`/contacts/${d.contact.id}/tags`,{method:'POST',version:'2021-07-28',body:JSON.stringify({tags:p.tags})});if(!t.ok)console.error('GHL tags rejected',t.status);}
  const aplica=p.result==='aplica';
  return res.status(200).json({ok:true,aplica,comprobante:aplica?sign({id:d.contact.id,rubro:p.rubro,q:p.quality?1:0,at:Date.now()},key()):null});
 }

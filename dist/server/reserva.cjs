@@ -17,6 +17,8 @@ const str=(v,n=500)=>typeof v==='string'?v.trim().slice(0,n):'';
 // Regla de aplica de Walter (24-11, SOL-261124-24): NO aplica si factura menos de 10.000 USD al mes, si lleva las
 // finanzas en un cuaderno / nada sistematizado, o si usa solamente Excel y en el Excel no tiene cargadas compras y ventas.
 // El resto aplica. «Aplica +» (lead de calidad) = aplica y tiene capital.
+// La etiqueta de «no aplica» NO va en el upsert: ahí GHL reemplaza todas las etiquetas del contacto (verificado 02-12-2026).
+// Se suma aparte, con POST /contacts/{id}/tags, en reserva-handler.cjs.
 function classify(answers){
  const revenue=opts(REVENUE),system=opts(SYSTEM),capital=opts(CAPITAL);
  const sinCapital=answers[CAPITAL]===capital[0],menos10k=answers[REVENUE]===revenue[revenue.length-1];
@@ -49,7 +51,7 @@ function payload(b){
  for(const k of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','fbclid','gclid','wbraid','gbraid']){const v=str(b[k]);if(v)url.searchParams.set(k,v);}
  for(const [k,id] of Object.entries(utmFields))customFields.push({id,field_value:str(b[k])});
  customFields.push({id:'DC17cPmLtcRSKjQufUFa',field_value:result==='aplica'?'Aplica':'No aplica'});
- return {result,quality,motivo,rubro:answers[MODEL],data:{locationId:LOCATION,tags:motivo?['reservas-no-aplica-'+motivo]:[],firstName,lastName:rest.join(' '),name,email,phone:'+'+phone,customFields,lastAttributionSource:{url:url.href,utmSource:str(b.utm_source)||'direct',utmMedium:str(b.utm_medium)||'none',campaign:str(b.utm_campaign),utmContent:str(b.utm_content),utmTerm:str(b.utm_term),fbclid:str(b.fbclid),gclid:str(b.gclid)}}};
+ return {result,quality,motivo,rubro:answers[MODEL],tags:motivo?['reservas-no-aplica-'+motivo]:[],data:{locationId:LOCATION,firstName,lastName:rest.join(' '),name,email,phone:'+'+phone,customFields,lastAttributionSource:{url:url.href,utmSource:str(b.utm_source)||'direct',utmMedium:str(b.utm_medium)||'none',campaign:str(b.utm_campaign),utmContent:str(b.utm_content),utmTerm:str(b.utm_term),fbclid:str(b.fbclid),gclid:str(b.gclid)}}};
 }
 
 // Comprobante firmado: el navegador no puede reservar para otro contacto ni saltear el formulario.
