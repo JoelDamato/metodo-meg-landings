@@ -6,7 +6,7 @@ Sitio público de Matías Randazzo. Repositorio de trabajo para Joel, Walter y M
 - `/` y `/finanzas`: corta, video destacado y métricas después del video.
 - `/metodo`: larga con imágenes de casos.
 - `/metodomeg`: larga V2 con casos en video y filtros por rubro.
-- `/reservas`: formulario de la corta; registra en GHL y, si aplica, muestra el calendario real y redirige a `/gracias/<rubro>` al confirmar la cita.
+- `/reservas`: formulario de la corta (maqueta de Walter, SOL-261125-16). Registra en GHL; el que no aplica no ve calendario y recibe WhatsApp (etiqueta `reservas-no-aplica-*` → workflow «Reservas · No aplica → WhatsApp»). El que aplica reserva por `/api/reserva`: aplica + (con capital) en `0urfSkacU8NLC2yIKjID`, el resto en `fpIAkMG5NoN61oFOHche` (env `MEG_RESERVAS_CALENDAR_PLUS`/`_RESTO` opcionales). Al confirmar redirige a `meg.matirandazzook.com/gracias-por-agendar`. Las citas de esos dos calendarios entran a «Apertura V3» por disparadores de estado de cita = confirmada (las citas por API no emiten «cita reservada por el cliente»). Publicado 02-12-2026 con ok de Walter.
 - `/gracias/fabricante`, `/gracias/reventa`, `/gracias/gastronomia`, `/gracias/servicios`: contenido por rubro preparado. Aún no conectado al evento de reserva real.
 
 ## Desarrollo y publicación
@@ -17,7 +17,6 @@ Dominio previsto: `metodo.matirandazzook.com`. No modificar el dominio existente
 ## Configuración y pendientes
 `config/site.json` centraliza los identificadores públicos. No guardar credenciales en este repo.
 
-- Walter debe confirmar qué calendario de GHL usar. No elegir A–E, retargeting o webinar por inferencia. Hasta entonces no activar reservas ni redirecciones automáticas.
 - Al conectar: reutilizar las preguntas/opciones reales de Mati, guardar la atribución por registro en GHL y comprobar reserva, asignación, avisos y redirección por rubro con un contacto de prueba autorizado.
 - `attribution.js` conserva UTM y click IDs durante la navegación de la sesión (30 min). Una nueva campaña reemplaza el conjunto anterior completo. **No equivale aún a persistencia en GHL ni a histórico servidor.**
 - VSL actual reproducible en la página desde el YouTube entregado. Falta identificar el player Vturb de ese VSL; los testimonios Vturb están configurados desde la maqueta V4. Verificar que Vturb permita el dominio nuevo cuando se conecte.
