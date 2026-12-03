@@ -266,6 +266,9 @@ a.stick{display:flex;align-items:center;justify-content:space-between;gap:12px;p
 #casos .cd{background:#dfe8ff;border:1.5px solid #b5c8ff}#casos .cd b{color:#1e4fe0}
 @media(max-width:520px){#casos .cc{flex-basis:84vw}}
 .embed{--top:128px;--bot:60px;--h:1120px;max-width:640px;margin:0 auto;overflow:hidden;height:var(--h);border-radius:18px;transition:height .35s ease}.embed.big{--h:1720px}.embed iframe{display:block;width:100%;border:0;margin-top:calc(-1 * var(--top));height:calc(var(--h) + var(--top) + var(--bot));background:transparent}@media(max-width:640px){.embed{--h:1200px;border-radius:14px}.embed.big{--h:1900px}}
+/* Agenda sin rebordes (Walter 02-12, SOL-261202-06): la tarjeta del formulario ocupa todo el ancho del recuadro; se recorta el margen propio de la página de reservas */
+.embed{--top:var(--t0,143px);max-width:480px;border-radius:14px}.embed iframe{width:calc(100% + 32px);max-width:none;margin-left:-16px}
+@media(max-width:640px){.agenda{padding:34px 0 0;border-radius:24px;overflow:hidden}.agenda h2{padding:0 16px}.embed{--t0:139px;max-width:none;border-radius:14px 14px 0 0}}
 </style>
 </head>
 <body>
