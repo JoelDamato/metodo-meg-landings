@@ -365,7 +365,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradi
 .cs .cplay{background:rgba(29,78,216,.92);border-color:rgba(255,255,255,.7)}
 details{background:#081028;border-color:rgba(143,178,255,.2)}details p{color:#cdd8f5}
 .foot{background:#081028}
-/* casos: una sola fila de 4 por bloque, también en celular */
+/* casos: fila de 4 en PC; en celular una columna, uno debajo del otro */
 .cgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:1120px}
 #casos .cnav{max-width:1120px}
 .csb{padding:14px 14px 16px}
@@ -373,16 +373,12 @@ details{background:#081028;border-color:rgba(143,178,255,.2)}details p{color:#cd
 .crub{font-size:13px;line-height:1.35;margin-bottom:8px}
 #casos .cs .cres{font-size:15px;line-height:1.35}
 @media(max-width:640px){
-.cgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.cs{border-radius:10px}
-.csb{padding:6px 5px 8px}
-.csb h3{font-size:10.5px;line-height:1.2;margin-bottom:2px}
-.crub{font-size:9px;line-height:1.25;margin-bottom:4px}
-#casos .cs .cres{font-size:9.5px;line-height:1.3}
-.cs .cplay{width:26px;height:26px;margin:-13px 0 0 -13px}
-.cs .cplay:before{left:10px;top:7px;border-left-width:8px;border-top-width:5px;border-bottom-width:5px}
-.cs .cimg .clg,.cs .cimg:hover .clg{width:18px;height:18px;left:4px;bottom:4px;border-width:1px}
-.cnum{left:4px;top:4px;font-size:9px;padding:1px 6px}
+.cgrid{grid-template-columns:minmax(0,1fr);gap:14px;max-width:420px}
+.cs{border-radius:16px}
+.csb{padding:14px 14px 16px}
+.csb h3{font-size:17px;margin-bottom:4px}
+.crub{font-size:13px;line-height:1.35;margin-bottom:8px}
+#casos .cs .cres{font-size:15px;line-height:1.35}
 #casos .cnav{margin:20px auto 12px}#casos .cnav button{width:46px;height:46px}
 }
 </style>
