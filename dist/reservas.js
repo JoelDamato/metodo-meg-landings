@@ -136,7 +136,7 @@
    $('fmsg').textContent=d.yaReservada?'Ya tenías tu llamada reservada con estos datos. Te confirmamos por WhatsApp.':'Reservaste el '+fecha+' a las '+chosen.slice(11,16)+' hs. Te confirmamos por WhatsApp.';
    $('final').scrollIntoView({behavior:reduce,block:'center'});
    pixel(d);
-   if(d.path&&(d.path.startsWith('/gracias/')||d.path==='https://meg.matirandazzook.com/gracias-por-agendar'))setTimeout(()=>location.assign(d.path),8000);
+   if(d.path&&(d.path.startsWith('/gracias-por-agendar/')||d.path==='https://meg.matirandazzook.com/gracias-por-agendar'))setTimeout(()=>location.assign(d.path),8000);
   }catch(x){err2.textContent=x.message;btn.disabled=false;btn.textContent='Confirmar mi llamada'}
   finally{sending=false}
  });
