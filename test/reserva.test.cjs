@@ -56,3 +56,9 @@ test('Origen y Ad Name (SOL-261203-36): con anuncio, red y campaña; directo, la
  b=input();delete b.utm_source;delete b.utm_campaign;b.fbclid='abc';p=payload(b);assert.equal(p.origen,'Meta');
  b=input();b.utm_source='msg';b.utm_campaign='CP | ABO | TEST';p=payload(b);assert.equal(p.origen,'Messenger · CP | ABO | TEST');
 });
+test('Parámetros de URL de los anuncios de Meta (adname, campaign, adset): Origen «Meta · campaña» y Ad Name',()=>{
+ const A='7hvQNlK6e3JGPiW1JaJ4',AD='fbraf4GlIIY4qyaU3ulz';const cf=(p,id)=>p.data.customFields.find(c=>c.id===id);
+ const b=input();delete b.utm_source;delete b.utm_campaign;delete b.fbclid;b.campaign='MEG | Aplica sin capital';b.adset='Frío 25-45';b.adname='Postulación MEG | Landings - Aplica sin capital';b.h_ad_id='123';b.fbc_id='456';
+ const p=payload(b);assert.equal(p.origen,'Meta · MEG | Aplica sin capital');assert.equal(cf(p,A).field_value,'Meta · MEG | Aplica sin capital');assert.equal(cf(p,AD).field_value,'Postulación MEG | Landings - Aplica sin capital');
+});
+

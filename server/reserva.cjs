@@ -16,9 +16,9 @@ const utmFields={utm_source:'k96ikVbLB6JfxXSE2DG1',utm_medium:'sitlucva1eFh1Sgpx
 const originFields={actual:'7hvQNlK6e3JGPiW1JaJ4',primero:'RiQFFRZIKDl3m282TAiC',ultimo:'4ztqffaiHCHNrPADkxvO',adname:'fbraf4GlIIY4qyaU3ulz'};
 const NETWORKS={ig:'Instagram',msg:'Messenger',an:'Audience Network',instagram:'Instagram',fb:'Facebook',facebook:'Facebook',meta:'Meta',google:'Google',youtube:'YouTube',tiktok:'TikTok',whatsapp:'WhatsApp',email:'Email'};
 function origin(b,landing){
- const src=str(b.utm_source,100),camp=str(b.utm_campaign,200);
+ const src=str(b.utm_source,100),camp=str(b.utm_campaign,200)||str(b.campaign,200);
  if(!src&&!camp&&!str(b.fbclid)&&!str(b.gclid))return 'Directo · '+landing;
- const red=NETWORKS[src.toLowerCase()]||src||(str(b.fbclid)?'Meta':str(b.gclid)?'Google':'');
+ const red=NETWORKS[src.toLowerCase()]||src||(str(b.fbclid)||str(b.adname)||str(b.fbc_id)||str(b.h_ad_id)?'Meta':str(b.gclid)?'Google':'');
  return [red,camp].filter(Boolean).join(' · ');
 }
 const questions=require('./reserva-questions.json').fields;
@@ -65,8 +65,9 @@ function payload(b){
  for(const [k,id] of Object.entries(utmFields))customFields.push({id,field_value:str(b[k])});
  const origen=origin(b,landing);
  customFields.push({id:originFields.actual,field_value:origen},{id:originFields.ultimo,field_value:origen});
- // Ad Name = el anuncio real (utm_content); sin anuncio no se manda, para no pisar el que ya tenga el contacto.
- if(str(b.utm_content))customFields.push({id:originFields.adname,field_value:str(b.utm_content)});
+ // Ad Name = el anuncio real (utm_content o adname de los Parámetros de URL); sin anuncio no se manda, para no pisar el que ya tenga el contacto.
+ const adn=str(b.utm_content)||str(b.adname);
+ if(adn)customFields.push({id:originFields.adname,field_value:adn});
  customFields.push({id:'DC17cPmLtcRSKjQufUFa',field_value:result==='aplica'?'Aplica':'No aplica'});
  return {result,quality,motivo,origen,rubro:answers[MODEL],tags:motivo?['reservas-no-aplica-'+motivo]:[],data:{locationId:LOCATION,firstName,lastName:rest.join(' '),name,email,phone:'+'+phone,customFields,lastAttributionSource:{url:url.href,utmSource:str(b.utm_source)||'direct',utmMedium:str(b.utm_medium)||'none',campaign:str(b.utm_campaign),utmContent:str(b.utm_content),utmTerm:str(b.utm_term),fbclid:str(b.fbclid),gclid:str(b.gclid)}}};
 }
