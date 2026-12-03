@@ -2,7 +2,7 @@
 //   POST {accion:'registro', …respuestas}  → guarda el contacto en GHL y devuelve un comprobante firmado
 //   GET  ?accion=horarios&desde=AAAA-MM-DD&tz=… → días y horarios libres del mes (en la hora del visitante)
 //   POST {accion:'reservar', comprobante, inicio, tz} → crea la cita para ese contacto
-const {payload,sign,verify,validTimezone,LOCATION,CALENDARS,agendaFor}=require('./reserva.cjs');
+const {originFields,payload,sign,verify,validTimezone,LOCATION,CALENDARS,agendaFor}=require('./reserva.cjs');
 const routing=require('./thank-you-routing.cjs');
 // Al confirmar la cita va a la thank you publicada que usa hoy el flujo actual (Walter 1/12 14:57, SOL-261201-06).
 const GRACIAS='https://meg.matirandazzook.com/gracias-por-agendar';
@@ -29,6 +29,8 @@ async function registro(b,res){
  const r=await ghl('/contacts/upsert',{method:'POST',version:'2021-07-28',body:JSON.stringify(p.data)});
  const d=await r.json().catch(()=>({}));
  if(!r.ok||!d.contact?.id){console.error('GHL registration rejected',r.status);return res.status(502).json({error:'No pudimos guardar tus datos. Revisá que estén bien e intentá nuevamente.'});}
+ // Primer Origen: sólo se escribe si el contacto es nuevo (el upsert pisaría el de uno que vuelve).
+ if(d.new===true){const o=await ghl(`/contacts/${d.contact.id}`,{method:'PUT',version:'2021-07-28',body:JSON.stringify({customFields:[{id:originFields.primero,field_value:p.origen}]})});if(!o.ok)console.error('GHL primer origen rejected',o.status);}
  // Etiqueta de «no aplica» (dispara el WhatsApp de SOL-261201-08): se SUMA, sin pisar las que ya tiene el contacto.
  if(p.tags.length){const t=await ghl(`/contacts/${d.contact.id}/tags`,{method:'POST',version:'2021-07-28',body:JSON.stringify({tags:p.tags})});if(!t.ok)console.error('GHL tags rejected',t.status);}
  const aplica=p.result==='aplica';

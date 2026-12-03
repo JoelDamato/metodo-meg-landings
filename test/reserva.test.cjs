@@ -45,3 +45,13 @@ test('no aplica: motivo y etiqueta para la plantilla de WhatsApp (SOL-261201-08)
  assert.deepEqual([payload(input()).motivo,payload(input()).tags],[null,[]]);
 });
 test('la etiqueta de no aplica no va en el upsert (GHL pisaría las etiquetas del contacto)',()=>{let c=input();c.PddCUxnULUR7V2KwinRk='Menos de 10.000 USD al mes';c.s1ftWyoSj9TTkKdJNNhF='No cuento con el capital suficiente en este momento.';const p=payload(c);assert.equal(p.data.tags,undefined);assert.deepEqual(p.tags,['reservas-no-aplica-menos10k']);assert.equal(payload(input()).data.tags,undefined);});
+
+test('Origen y Ad Name (SOL-261203-36): con anuncio, red y campaña; directo, la landing; Ad Name sólo con anuncio real',()=>{
+ const cf=(p,id)=>p.data.customFields.find(f=>f.id===id);
+ const A='7hvQNlK6e3JGPiW1JaJ4',U='4ztqffaiHCHNrPADkxvO',AD='fbraf4GlIIY4qyaU3ulz';
+ let b=input();b.utm_source='ig';b.utm_campaign='MEG Aplica';b.utm_content='Anuncio 3';
+ let p=payload(b);assert.equal(p.origen,'Instagram · MEG Aplica');assert.equal(cf(p,A).field_value,'Instagram · MEG Aplica');assert.equal(cf(p,U).field_value,'Instagram · MEG Aplica');assert.equal(cf(p,AD).field_value,'Anuncio 3');
+ b=input();delete b.utm_source;delete b.utm_campaign;delete b.fbclid;b.landing_path='/metodomeg';
+ p=payload(b);assert.equal(p.origen,'Directo · /metodomeg');assert.equal(cf(p,A).field_value,'Directo · /metodomeg');assert.ok(!cf(p,AD),'sin anuncio no se pisa Ad Name');
+ b=input();delete b.utm_source;delete b.utm_campaign;b.fbclid='abc';p=payload(b);assert.equal(p.origen,'Meta');
+});
