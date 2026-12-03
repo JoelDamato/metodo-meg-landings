@@ -365,22 +365,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradi
 .cs .cplay{background:rgba(29,78,216,.92);border-color:rgba(255,255,255,.7)}
 details{background:#081028;border-color:rgba(143,178,255,.2)}details p{color:#cdd8f5}
 .foot{background:#081028}
-/* casos: fila de 4 en PC; en celular una columna, uno debajo del otro */
-.cgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:1120px}
-#casos .cnav{max-width:1120px}
-.csb{padding:14px 14px 16px}
-.csb h3{font-size:17px;margin-bottom:4px;overflow-wrap:anywhere}
-.crub{font-size:13px;line-height:1.35;margin-bottom:8px}
-#casos .cs .cres{font-size:15px;line-height:1.35}
-@media(max-width:640px){
-.cgrid{grid-template-columns:minmax(0,1fr);gap:14px;max-width:420px}
-.cs{border-radius:16px}
-.csb{padding:14px 14px 16px}
-.csb h3{font-size:17px;margin-bottom:4px}
-.crub{font-size:13px;line-height:1.35;margin-bottom:8px}
-#casos .cs .cres{font-size:15px;line-height:1.35}
-#casos .cnav{margin:20px auto 12px}#casos .cnav button{width:46px;height:46px}
-}
+/* casos: como el Método MEG — en PC bloque de dos filas (2 + 2); en celular una columna */
 </style>
 </head>
 <body>
