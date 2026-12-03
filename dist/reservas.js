@@ -135,7 +135,7 @@
    pixel(d);
    // SOL-261203-60 (Walter 3/12): sin cartel ni espera; va directo a la gracias del rubro y, si la reserva está embebida
    // en un iframe (/metodo, /metodomeg), la gracias se abre a pantalla completa (ventana superior), no dentro del recuadro.
-   if(d.path&&d.path.startsWith('/gracias-por-agendar/')){setTimeout(()=>{try{window.top.location.assign(d.path)}catch{location.assign(d.path)}},300);return}
+   if(d.path&&d.path.startsWith('/gracias-por-agendar/')){const u=new URL(d.path,location.href).href;setTimeout(()=>{try{window.top.location.href=u}catch{location.assign(u)}},300);return}
    cal.style.display='none';$('final').classList.add('show');
    $('fmsg').textContent=d.yaReservada?'Ya tenías tu llamada reservada con estos datos. Te confirmamos por WhatsApp.':'Reservaste el '+fecha+' a las '+chosen.slice(11,16)+' hs. Te confirmamos por WhatsApp.';
    $('final').scrollIntoView({behavior:reduce,block:'center'});
