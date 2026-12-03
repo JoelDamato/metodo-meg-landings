@@ -54,4 +54,5 @@ test('Origen y Ad Name (SOL-261203-36): con anuncio, red y campaña; directo, la
  b=input();delete b.utm_source;delete b.utm_campaign;delete b.fbclid;b.landing_path='/metodomeg';
  p=payload(b);assert.equal(p.origen,'Directo · /metodomeg');assert.equal(cf(p,A).field_value,'Directo · /metodomeg');assert.ok(!cf(p,AD),'sin anuncio no se pisa Ad Name');
  b=input();delete b.utm_source;delete b.utm_campaign;b.fbclid='abc';p=payload(b);assert.equal(p.origen,'Meta');
+ b=input();b.utm_source='msg';b.utm_campaign='CP | ABO | TEST';p=payload(b);assert.equal(p.origen,'Messenger · CP | ABO | TEST');
 });

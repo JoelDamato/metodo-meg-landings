@@ -14,7 +14,7 @@ const allowedPaths=['/','/finanzas','/costos','/rentabilidad','/metodo','/metodo
 const utmFields={utm_source:'k96ikVbLB6JfxXSE2DG1',utm_medium:'sitlucva1eFh1SgpxWLq',utm_campaign:'rI1TDim3BRrjF5IoC7r2',utm_content:'8sD386EIim4vYYrwRMXd',utm_term:'5upv4d9nF42Q56X2jdP1',fbclid:'W9nmlqGjevDucBnlVQbq'};
 // Origen del contacto (SOL-261203-36, Walter 03-12): con anuncio = «red · campaña»; sin campaña (entra directo) = «Directo · landing».
 const originFields={actual:'7hvQNlK6e3JGPiW1JaJ4',primero:'RiQFFRZIKDl3m282TAiC',ultimo:'4ztqffaiHCHNrPADkxvO',adname:'fbraf4GlIIY4qyaU3ulz'};
-const NETWORKS={ig:'Instagram',instagram:'Instagram',fb:'Facebook',facebook:'Facebook',meta:'Meta',google:'Google',youtube:'YouTube',tiktok:'TikTok',whatsapp:'WhatsApp',email:'Email'};
+const NETWORKS={ig:'Instagram',msg:'Messenger',an:'Audience Network',instagram:'Instagram',fb:'Facebook',facebook:'Facebook',meta:'Meta',google:'Google',youtube:'YouTube',tiktok:'TikTok',whatsapp:'WhatsApp',email:'Email'};
 function origin(b,landing){
  const src=str(b.utm_source,100),camp=str(b.utm_campaign,200);
  if(!src&&!camp&&!str(b.fbclid)&&!str(b.gclid))return 'Directo · '+landing;
