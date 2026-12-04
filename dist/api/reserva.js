@@ -34,7 +34,7 @@ async function registro(b,res){
  // Etiqueta de «no aplica» (dispara el WhatsApp de SOL-261201-08): se SUMA, sin pisar las que ya tiene el contacto.
  const aplica=p.result==='aplica';
  // SOL-261204-02 (Walter 4/12): el que aplica y se registra queda marcado para el recupero sin agenda
- // («Reservas · Recupero sin agenda»: a los 30 min, si no agendó, le escribe Mati). Vale para nuevos y existentes.
+ // («Reservas · Recupero sin agenda»: a los 15 min, si no agendó (o si agendó y canceló), le escribe Mati). Vale para nuevos y existentes.
  const tags=[...p.tags,...(aplica?[RECUPERO_TAG]:[])];
  if(tags.length){const t=await ghl(`/contacts/${d.contact.id}/tags`,{method:'POST',version:'2021-07-28',body:JSON.stringify({tags})});if(!t.ok)console.error('GHL tags rejected',t.status);}
  return res.status(200).json({ok:true,aplica,agenda:aplica?agendaFor(p.quality):null,comprobante:aplica?sign({id:d.contact.id,rubro:p.rubro,q:p.quality?1:0,at:Date.now()},key()):null});
