@@ -8,6 +8,7 @@ const routing=require('./thank-you-routing.cjs');
 // SOL-261203-60 (Walter 3/12): al confirmar va directo a la gracias del rubro (conversión trackeable), no a la genérica.
 const graciasDe=r=>routing.resolve(r&&r.rubro)||'/gracias-por-agendar/general';
 const GHL='https://services.leadconnectorhq.com';
+const RECUPERO_TAG='reservas-inicio-sin-agenda';
 const origins=['https://metodo.matirandazzook.com','https://meg-landings-wally.vercel.app',...String(process.env.MEG_EXTRA_ORIGINS||'').split(',').filter(Boolean)];
 const key=()=>process.env.MEG_GHL_API_KEY;
 const ghl=(path,opt={})=>fetch(GHL+path,{...opt,headers:{Authorization:'Bearer '+key(),Version:opt.version||'2021-04-15','Content-Type':'application/json'},signal:AbortSignal.timeout(20000)});
@@ -31,8 +32,11 @@ async function registro(b,res){
  const d=await r.json().catch(()=>({}));
  if(!r.ok||!d.contact?.id){console.error('GHL registration rejected',r.status);return res.status(502).json({error:'No pudimos guardar tus datos. Revisá que estén bien e intentá nuevamente.'});}
  // Etiqueta de «no aplica» (dispara el WhatsApp de SOL-261201-08): se SUMA, sin pisar las que ya tiene el contacto.
- if(p.tags.length){const t=await ghl(`/contacts/${d.contact.id}/tags`,{method:'POST',version:'2021-07-28',body:JSON.stringify({tags:p.tags})});if(!t.ok)console.error('GHL tags rejected',t.status);}
  const aplica=p.result==='aplica';
+ // SOL-261204-02 (Walter 4/12): el que aplica y se registra queda marcado para el recupero sin agenda
+ // («Reservas · Recupero sin agenda»: a los 15 min, si no agendó (o si agendó y canceló), le escribe Mati). Vale para nuevos y existentes.
+ const tags=[...p.tags,...(aplica?[RECUPERO_TAG]:[])];
+ if(tags.length){const t=await ghl(`/contacts/${d.contact.id}/tags`,{method:'POST',version:'2021-07-28',body:JSON.stringify({tags})});if(!t.ok)console.error('GHL tags rejected',t.status);}
  return res.status(200).json({ok:true,aplica,agenda:aplica?agendaFor(p.quality):null,comprobante:aplica?sign({id:d.contact.id,rubro:p.rubro,q:p.quality?1:0,at:Date.now()},key()):null});
 }
 
