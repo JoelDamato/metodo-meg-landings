@@ -13,6 +13,8 @@ module.exports=async function(req,res){
  const r=await fetch('https://services.leadconnectorhq.com/contacts/upsert',{method:'POST',headers:{Authorization:'Bearer '+process.env.MEG_GHL_API_KEY,Version:'2021-07-28','Content-Type':'application/json'},body:JSON.stringify(p.data),signal:AbortSignal.timeout(20000)});
  const d=await r.json();if(!r.ok||!d.contact?.id){console.error('GHL registration rejected',r.status);return res.status(502).json({error:'No pudimos guardar el registro. Revisá tus datos e intentá nuevamente.'});}
  const enabled=p.result==='aplica';
+ // SOL-261204-02: el que aplica queda marcado para el recupero sin agenda (nuevos y existentes).
+ if(enabled){const t=await fetch(`https://services.leadconnectorhq.com/contacts/${d.contact.id}/tags`,{method:'POST',headers:{Authorization:'Bearer '+process.env.MEG_GHL_API_KEY,Version:'2021-07-28','Content-Type':'application/json'},body:JSON.stringify({tags:['reservas-inicio-sin-agenda']}),signal:AbortSignal.timeout(20000)}).catch(()=>null);if(!t||!t.ok)console.error('GHL tags rejected',t&&t.status);}
  const url=new URL('https://api.leadconnectorhq.com/widget/booking/lPdipJGxlyfyyZFPH7wq');
  for(const [key,value] of Object.entries({first_name:p.data.firstName,last_name:p.data.lastName,email:p.data.email,phone:p.data.phone,contact_id:d.contact.id}))url.searchParams.set(key,value);
  for(const key of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','fbclid','gclid'])if(typeof b[key]==='string'&&b[key])url.searchParams.set(key,b[key].slice(0,500));
