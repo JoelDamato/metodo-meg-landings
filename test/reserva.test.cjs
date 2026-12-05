@@ -45,3 +45,8 @@ test('no aplica: motivo y etiqueta para la plantilla de WhatsApp (SOL-261201-08)
  assert.deepEqual([payload(input()).motivo,payload(input()).tags],[null,[]]);
 });
 test('la etiqueta de no aplica no va en el upsert (GHL pisaría las etiquetas del contacto)',()=>{let c=input();c.PddCUxnULUR7V2KwinRk='Menos de 10.000 USD al mes';c.s1ftWyoSj9TTkKdJNNhF='No cuento con el capital suficiente en este momento.';const p=payload(c);assert.equal(p.data.tags,undefined);assert.deepEqual(p.tags,['reservas-no-aplica-menos10k']);assert.equal(payload(input()).data.tags,undefined);});
+
+test('SOL-261204-37: el origen del lead dice de qué embudo vino (para el aviso al closer)',()=>{
+ const f=payload(input()).data.customFields.find(x=>x.id==='7hvQNlK6e3JGPiW1JaJ4');
+ assert.equal(f.field_value,'Reservas · /finanzas');
+});
