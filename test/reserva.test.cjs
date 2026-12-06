@@ -50,3 +50,10 @@ test('SOL-261204-37: el origen del lead dice de qué embudo vino (para el aviso 
  const f=payload(input()).data.customFields.find(x=>x.id==='7hvQNlK6e3JGPiW1JaJ4');
  assert.equal(f.field_value,'Reservas · /finanzas');
 });
+test('datos del anuncio (SOL-261206-03): se guardan si vienen y no se mandan vacíos',()=>{
+ const ids={adname:'fbraf4GlIIY4qyaU3ulz',adset:'agLfNOcYOIHA3P9raIhT',campaign:'rywciNKckxiB9Sz2zuHm',h_ad_id:'8BMK5AwLnR2F6hzMf3eY',fbc_id:'QsiV01Qgfv26HZHDGkYq'};
+ const con=payload({...input(),adname:'AD 231',adset:'MIX ADS',campaign:'CP VSL',h_ad_id:'111',fbc_id:'222'});
+ for(const [k,id] of Object.entries(ids))assert.equal(con.data.customFields.find(f=>f.id===id).field_value,{adname:'AD 231',adset:'MIX ADS',campaign:'CP VSL',h_ad_id:'111',fbc_id:'222'}[k]);
+ assert.ok(con.data.lastAttributionSource.url.includes('h_ad_id=111'));
+ const sin=payload(input());for(const id of Object.values(ids))assert.ok(!sin.data.customFields.some(f=>f.id===id),'sin anuncio no pisa lo que ya tiene el contacto');
+});
