@@ -38,9 +38,13 @@
  const open=()=>{if(nom.value.trim().length>=1)more.classList.add('open')};
  nom.addEventListener('input',open);tel.addEventListener('input',open);
  // Pixel (SOL-261124-24, Walter 1/12): InicioRegistro una sola vez, cuando empieza a completar el formulario.
+ // SOL-261206-05 (Walter 6/12): en el formulario incrustado de /metodo y /metodomeg sale recién cuando ya hay
+ // nombre (2 letras o más) y WhatsApp (6 números o más), las mismas validaciones de Continuar. En /finanzas sigue con la primera tecla.
  const fb=(...a)=>{if(typeof window.fbq==='function')window.fbq(...a)};
  const sid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);let inicio=false;
- const empezo=()=>{if(inicio)return;inicio=true;fb('trackCustom','InicioRegistro',{},{eventID:'inicio_'+sid})};
+ const conDatos=['/metodo','/metodomeg'].includes(lp);
+ const datosOk=()=>nom.value.trim().length>=2&&tel.value.replace(/\D/g,'').length>=6;
+ const empezo=()=>{if(inicio)return;if(conDatos&&!datosOk())return;inicio=true;fb('trackCustom','InicioRegistro',{},{eventID:'inicio_'+sid})};
  f.addEventListener('input',empezo);f.addEventListener('change',empezo);
 
  function validate(){
