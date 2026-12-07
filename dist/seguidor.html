@@ -1507,8 +1507,8 @@ if (!irA(H0)) go("inicio");
 addEventListener("hashchange", () => irA(location.hash.slice(1)));
 // Avisos de avance (una vez por visita y paso)
 track("vio_landing");
-if ("IntersectionObserver" in window) { const ioP = new IntersectionObserver(es=>es.forEach(en=>{ if(en.isIntersecting){ track(en.target.id); ioP.unobserve(en.target); } }),{threshold:.35});
-  ["paso1","paso2","paso3","paso4"].forEach(i=>{ const el=document.getElementById(i); if(el) ioP.observe(el); }); }
+if ("IntersectionObserver" in window) { const ioP = new IntersectionObserver(es=>es.forEach(en=>{ if(en.isIntersecting){ track(en.target.dataset.pasoId||en.target.id); ioP.unobserve(en.target); } }),{threshold:.35});
+  ["paso1","paso2","paso3","paso4"].forEach(i=>{ const el=document.getElementById(i); if(!el) return; const t=el.querySelector("header.paso")||el; t.dataset.pasoId=i; ioP.observe(t); }); }
 let seenGate = false; try{ seenGate = localStorage.getItem("er_gate")==="1" }catch(e){}
 if (P.get("bienvenida") !== "no" && !seenGate && !H0) openGate();
 
