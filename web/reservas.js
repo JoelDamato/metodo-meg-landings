@@ -33,7 +33,9 @@
  // Landing de origen: los botones de las landings mandan ?landing_path=/finanzas (attribution.js pondría /reservas).
  const lp=new URLSearchParams(location.search).get('landing_path');
  const setHidden=(n,v)=>{let i=f.querySelector('input[name="'+n+'"]');if(!i){i=document.createElement('input');i.type='hidden';i.name=n;f.appendChild(i)}i.value=v};
- setHidden('landing_path',['/','/finanzas','/costos','/rentabilidad','/metodo','/metodomeg'].includes(lp)?lp:'/');
+ setHidden('landing_path',['/','/finanzas','/costos','/rentabilidad','/metodo','/metodomeg','/seguidor'].includes(lp)?lp:'/');
+ // SOL-261207-03: de la landing /seguidor llegan la palabra clave y el usuario de Instagram (ManyChat); sólo se guardan si vienen.
+ for(const k of ['kw','ig']){const v=new URLSearchParams(location.search).get(k);if(v)setHidden(k,v.slice(0,120))}
 
  const open=()=>{if(nom.value.trim().length>=1)more.classList.add('open')};
  nom.addEventListener('input',open);tel.addEventListener('input',open);
