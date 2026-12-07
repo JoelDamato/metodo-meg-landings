@@ -7,9 +7,10 @@ const crypto=require('node:crypto');
 const LOCATION='WU2z8kl23Dr3IyBW1hv5';
 // Reparto en dos calendarios (Walter 01-12 12:33 y 02-12 09:26, SOL-261201-07): «Aplica +» (aplica y con capital)
 // va al calendario con Patricia en prioridad alta; el resto de los que aplican (sin capital, o menos de 10.000 con capital)
-// al calendario de Carlos, Claudio y Mauro. Los que no aplican no ven calendario.
-const CALENDARS={plus:process.env.MEG_RESERVAS_CALENDAR_PLUS||'0urfSkacU8NLC2yIKjID',resto:process.env.MEG_RESERVAS_CALENDAR_RESTO||'fpIAkMG5NoN61oFOHche'};
-const agendaFor=quality=>quality?'plus':'resto';
+// al calendario de Carlos, Claudio y Mauro. Los que no aplican (SOL-261207-41) agendan en el calendario «No aplica» (Brenda e Ignacio).
+// SOL-261207-41 (Jota 7/12): los que NO aplican también agendan, en un calendario propio («No aplica») que atienden Brenda e Ignacio.
+const CALENDARS={plus:process.env.MEG_RESERVAS_CALENDAR_PLUS||'0urfSkacU8NLC2yIKjID',resto:process.env.MEG_RESERVAS_CALENDAR_RESTO||'fpIAkMG5NoN61oFOHche',noaplica:process.env.MEG_RESERVAS_CALENDAR_NOAPLICA||'hZts7OcO8jpnYfdQTRCG'};
+const agendaFor=(quality,noAplica)=>noAplica?'noaplica':quality?'plus':'resto';
 const allowedPaths=['/','/finanzas','/costos','/rentabilidad','/metodo','/metodomeg'];
 const utmFields={utm_source:'k96ikVbLB6JfxXSE2DG1',utm_medium:'sitlucva1eFh1SgpxWLq',utm_campaign:'rI1TDim3BRrjF5IoC7r2',utm_content:'8sD386EIim4vYYrwRMXd',utm_term:'5upv4d9nF42Q56X2jdP1',fbclid:'W9nmlqGjevDucBnlVQbq'};
 const questions=require('./reserva-questions.json').fields;

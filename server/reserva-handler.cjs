@@ -37,7 +37,7 @@ async function registro(b,res){
  // («Reservas · Recupero sin agenda»: a los 15 min, si no agendó (o si agendó y canceló), le escribe Mati). Vale para nuevos y existentes.
  const tags=[...p.tags,...(aplica?[RECUPERO_TAG]:[])];
  if(tags.length){const t=await ghl(`/contacts/${d.contact.id}/tags`,{method:'POST',version:'2021-07-28',body:JSON.stringify({tags})});if(!t.ok)console.error('GHL tags rejected',t.status);}
- return res.status(200).json({ok:true,aplica,agenda:aplica?agendaFor(p.quality):null,comprobante:aplica?sign({id:d.contact.id,rubro:p.rubro,q:p.quality?1:0,at:Date.now()},key()):null});
+ return res.status(200).json({ok:true,aplica,agenda:agendaFor(p.quality,!aplica),comprobante:sign({id:d.contact.id,rubro:p.rubro,q:p.quality?1:0,n:aplica?0:1,at:Date.now()},key())});
 }
 
 async function horarios(q,res){
@@ -46,7 +46,7 @@ async function horarios(q,res){
  const from=Math.max(Date.now(),desde-86400000),to=desde+33*86400000;
  if(to<=from)return res.json({dias:{}});
  // Antes de completar el formulario (vista previa) se muestran los horarios del calendario general («resto»).
- const calendar=CALENDARS[q.agenda==='plus'?'plus':'resto'];
+ const calendar=CALENDARS[['plus','noaplica'].includes(q.agenda)?q.agenda:'resto'];
  res.setHeader('Cache-Control','public, max-age=30');
  return res.json({dias:await freeSlots(calendar,from,to,tz)});
 }
@@ -57,7 +57,7 @@ async function reservar(b,res){
  const inicio=String(b.inicio||''),tz=validTimezone(String(b.tz||''));
  const t=Date.parse(inicio);if(!t)return res.status(400).json({error:'Elegí un horario.'});
  // El calendario sale del comprobante firmado (calidad calculada en el servidor), no de lo que mande el navegador.
- const calendar=CALENDARS[agendaFor(r.q===1)];
+ const calendar=CALENDARS[agendaFor(r.q===1,r.n===1)];
  // Si ya reservó con este formulario, no se crea otra cita.
  const prev=await ghl(`/contacts/${encodeURIComponent(r.id)}/appointments`,{version:'2021-07-28'}).then(x=>x.ok?x.json():{}).catch(()=>({}));
  const done=(prev.events||[]).find(e=>Object.values(CALENDARS).includes(e.calendarId)&&!['cancelled','invalid'].includes(e.appointmentStatus)&&Date.parse(String(e.dateAdded||'').replace(' ','T'))>r.at-5000);
