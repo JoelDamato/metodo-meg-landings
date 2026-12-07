@@ -1296,12 +1296,14 @@ window.CANAL=[{"id": "6_14ySMZWI0", "t": "Profesionaliza las finanzas de tu ecom
 <script>
 // ----- Quién es: datos que manda ManyChat en el link (?cid=ID_contacto&ig=usuario&ad=anuncio). Se guardan para toda la visita. -----
 const ID = (()=>{ const q=new URLSearchParams(location.search); let o={}; try{o=JSON.parse(localStorage.getItem("er_id")||"{}")}catch(e){}
-  ["cid","ig","ad"].forEach(k=>{ const v=q.get(k); if(v) o[k]=v.slice(0,120); }); try{localStorage.setItem("er_id",JSON.stringify(o))}catch(e){} return o; })();
+  ["cid","ig","ad","kw","via"].forEach(k=>{ const v=q.get(k); if(v) o[k]=v.slice(0,120); }); try{localStorage.setItem("er_id",JSON.stringify(o))}catch(e){} return o; })();
 const _agendaBase = agendaURL;
-agendaURL = k => { let u = _agendaBase(k) + "&landing_path=/ecosistema";
+agendaURL = k => { let u = _agendaBase(k) + "&landing_path=" + encodeURIComponent(location.pathname.replace(/\/+$/,"") || "/seguidor");
   if (ID.cid) u += "&contact_id=" + encodeURIComponent(ID.cid);
   if (ID.ig)  u += "&ig=" + encodeURIComponent(ID.ig);
   if (ID.ad)  u += "&utm_term=" + encodeURIComponent(ID.ad);
+  if (ID.kw)  u += "&kw=" + encodeURIComponent(ID.kw);
+  if (ID.via === "setter") u = u.replace("utm_medium=manychat","utm_medium=setter");
   return u; };
 // ----- Aviso a Scalo (SOL-261207-03): sólo si la persona llegó desde ManyChat (link con cid). Sin cid no se manda nada. -----
 const HOOK = "https://services.leadconnectorhq.com/hooks/WU2z8kl23Dr3IyBW1hv5/webhook-trigger/dA8ZJDn56HBAMkq66r6r";
