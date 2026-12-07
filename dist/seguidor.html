@@ -1218,8 +1218,9 @@ const NOVEDADES = [
 ];
 
 function rubroActual() {
-  const p = new URLSearchParams(location.search).get("rubro") || (location.hash || "").replace("#", "");
-  return RUBROS[p] ? p : "fabricacion";
+  /* SOL-261207-03: las rutas /seguidor/<rubro> y /nuevo-seguidor/<rubro> son rewrites de Vercel: el ?rubro= del destino no llega al navegador, así que se lee también el final de la dirección */
+  const c = [new URLSearchParams(location.search).get("rubro"), location.pathname.replace(/\/+$/, "").split("/").pop(), (location.hash || "").replace("#", "")];
+  return c.find(p => p && RUBROS[p]) || "fabricacion";
 }
 function agendaURL(k) { return AGENDA_BASE + "landing-" + k; }
 
