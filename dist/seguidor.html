@@ -757,6 +757,8 @@ b .cup,.stats b .cup,.cnt-on b .cup{display:inline!important;font:inherit!import
   .seg button{flex:none;white-space:nowrap}
 }
 
+/* SOL-261207-03 · celular: el pie era más ancho que la pantalla (la página se corría de costado) */
+@media(max-width:760px){.ft2 .w{grid-template-columns:minmax(0,1fr)}.ft2 .w>*{min-width:0}.ft-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 /* ===== Ajustes celular (v38) ===== */
 @media(max-width:600px){
 .tvmed{display:block;margin:4px 0 16px;line-height:1.65;font-size:13.5px}
