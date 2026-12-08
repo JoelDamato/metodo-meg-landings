@@ -111,9 +111,9 @@
    // CompleteRegistration: el registro de los datos quedó guardado (aplique o no).
    fb('track','CompleteRegistration',{aplica:d.aplica?'si':'no'},{eventID:'registro_'+sid});
    $('step1').style.display='none';$('s1').classList.remove('on');$('s2').classList.add('on');
-   if(!d.aplica){cal.style.display='none';const fin=$('final');fin.classList.add('show','no');$('fok').textContent='i';$('ftit').textContent='Gracias por completar tus datos';$('fmsg').textContent='Por las respuestas que indicaste, por tus respuestas todavía no podemos asignarte una llamada. Te escribimos por WhatsApp al número que dejaste para contarte cómo seguir.';fin.scrollIntoView({behavior:reduce,block:'center'});return}
    comprobante=d.comprobante;cal.classList.add('on');
-   // Cada uno ve los horarios del calendario que le toca (SOL-261201-07): «Aplica +» con Patricia, el resto sin ella.
+   // Cada uno ve los horarios del calendario que le toca (SOL-261201-07): «Aplica +» con Patricia, el resto sin ella;
+   // los que no aplican (SOL-261207-41) agendan en el calendario «No aplica».
    if(d.agenda&&d.agenda!==agenda){agenda=d.agenda;selDay=null;$('slots').innerHTML='';$('slt').classList.remove('show');$('book').style.display='none';chosen=null;if((await render())===false&&!$('next').disabled)$('next').click()}
    else grid.querySelectorAll('button.av').forEach(b=>b.disabled=false);
    cal.scrollIntoView({behavior:reduce,block:'start'});
