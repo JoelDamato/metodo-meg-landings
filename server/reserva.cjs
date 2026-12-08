@@ -11,7 +11,7 @@ const LOCATION='WU2z8kl23Dr3IyBW1hv5';
 // SOL-261207-41 (Jota 7/12): los que NO aplican también agendan, en un calendario propio («No aplica») que atienden Brenda e Ignacio.
 const CALENDARS={plus:process.env.MEG_RESERVAS_CALENDAR_PLUS||'0urfSkacU8NLC2yIKjID',resto:process.env.MEG_RESERVAS_CALENDAR_RESTO||'fpIAkMG5NoN61oFOHche',noaplica:process.env.MEG_RESERVAS_CALENDAR_NOAPLICA||'hZts7OcO8jpnYfdQTRCG'};
 const agendaFor=(quality,noAplica)=>noAplica?'noaplica':quality?'plus':'resto';
-const allowedPaths=['/','/finanzas','/costos','/rentabilidad','/metodo','/metodomeg'];
+const allowedPaths=['/','/finanzas','/costos','/rentabilidad','/metodo','/metodomeg','/seguidor'];
 const utmFields={utm_source:'k96ikVbLB6JfxXSE2DG1',utm_medium:'sitlucva1eFh1SgpxWLq',utm_campaign:'rI1TDim3BRrjF5IoC7r2',utm_content:'8sD386EIim4vYYrwRMXd',utm_term:'5upv4d9nF42Q56X2jdP1',fbclid:'W9nmlqGjevDucBnlVQbq'};
 const questions=require('./reserva-questions.json').fields;
 const REVENUE='PddCUxnULUR7V2KwinRk',CAPITAL='s1ftWyoSj9TTkKdJNNhF',MODEL='auI2TkFngL0NXTEDjMiy',SYSTEM='2sg2SekJNPo7FQMGrGJS',EXCEL='DKxaXQRPf3AdTwIqAXJl';
@@ -56,6 +56,9 @@ function payload(b){
  for(const k of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','fbclid','gclid','wbraid','gbraid']){const v=str(b[k]);if(v)url.searchParams.set(k,v);}
  for(const [k,id] of Object.entries(utmFields))customFields.push({id,field_value:str(b[k])});
  customFields.push({id:'DC17cPmLtcRSKjQufUFa',field_value:result==='aplica'?'Aplica':'No aplica'});
+ // SOL-261207-03: desde /seguidor llegan la palabra clave («Palabra clave») y el usuario de Instagram («Usuario IG»); sólo si vienen, para no pisar lo que ya tenga el contacto.
+ if(str(b.kw,120))customFields.push({id:'mEiLnkE2dyNBCOLkOu44',field_value:str(b.kw,120)});
+ if(str(b.ig,120))customFields.push({id:'8YWCEVO8NMJdXay7OaYa',field_value:str(b.ig,120).replace(/^@+/,'').toLowerCase()});
  // SOL-261204-37: el aviso al closer («Origen: …») sale de «Origen actual»; desde acá dice de qué embudo vino el lead.
  customFields.push({id:'7hvQNlK6e3JGPiW1JaJ4',field_value:'Reservas · '+landing});
  return {result,quality,motivo,rubro:answers[MODEL],tags:motivo?['reservas-no-aplica-'+motivo]:[],data:{locationId:LOCATION,firstName,lastName:rest.join(' '),name,email,phone:'+'+phone,customFields,lastAttributionSource:{url:url.href,utmSource:str(b.utm_source)||'direct',utmMedium:str(b.utm_medium)||'none',campaign:str(b.utm_campaign),utmContent:str(b.utm_content),utmTerm:str(b.utm_term),fbclid:str(b.fbclid),gclid:str(b.gclid)}}};
