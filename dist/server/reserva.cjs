@@ -7,10 +7,11 @@ const crypto=require('node:crypto');
 const LOCATION='WU2z8kl23Dr3IyBW1hv5';
 // Reparto en dos calendarios (Walter 01-12 12:33 y 02-12 09:26, SOL-261201-07): «Aplica +» (aplica y con capital)
 // va al calendario con Patricia en prioridad alta; el resto de los que aplican (sin capital, o menos de 10.000 con capital)
-// al calendario de Carlos, Claudio y Mauro. Los que no aplican no ven calendario.
-const CALENDARS={plus:process.env.MEG_RESERVAS_CALENDAR_PLUS||'0urfSkacU8NLC2yIKjID',resto:process.env.MEG_RESERVAS_CALENDAR_RESTO||'fpIAkMG5NoN61oFOHche'};
-const agendaFor=quality=>quality?'plus':'resto';
-const allowedPaths=['/','/finanzas','/costos','/rentabilidad','/metodo','/metodomeg'];
+// al calendario de Carlos, Claudio y Mauro. Los que no aplican (SOL-261207-41) agendan en el calendario «No aplica» (Brenda e Ignacio).
+// SOL-261207-41 (Jota 7/12): los que NO aplican también agendan, en un calendario propio («No aplica») que atienden Brenda e Ignacio.
+const CALENDARS={plus:process.env.MEG_RESERVAS_CALENDAR_PLUS||'0urfSkacU8NLC2yIKjID',resto:process.env.MEG_RESERVAS_CALENDAR_RESTO||'fpIAkMG5NoN61oFOHche',noaplica:process.env.MEG_RESERVAS_CALENDAR_NOAPLICA||'hZts7OcO8jpnYfdQTRCG'};
+const agendaFor=(quality,noAplica)=>noAplica?'noaplica':quality?'plus':'resto';
+const allowedPaths=['/','/finanzas','/costos','/rentabilidad','/metodo','/metodomeg','/seguidor'];
 const adFields={adname:'fbraf4GlIIY4qyaU3ulz',adset:'agLfNOcYOIHA3P9raIhT',campaign:'rywciNKckxiB9Sz2zuHm',h_ad_id:'8BMK5AwLnR2F6hzMf3eY',fbc_id:'QsiV01Qgfv26HZHDGkYq'};
 const utmFields={utm_source:'k96ikVbLB6JfxXSE2DG1',utm_medium:'sitlucva1eFh1SgpxWLq',utm_campaign:'rI1TDim3BRrjF5IoC7r2',utm_content:'8sD386EIim4vYYrwRMXd',utm_term:'5upv4d9nF42Q56X2jdP1',fbclid:'W9nmlqGjevDucBnlVQbq'};
 const questions=require('./reserva-questions.json').fields;
@@ -58,6 +59,9 @@ function payload(b){
  // SOL-261206-03: datos del anuncio (adname, adset, campaign, h_ad_id, fbc_id). Sólo si vienen: sin anuncio no se pisa lo que ya tiene el contacto; con anuncio se actualizan aunque ya existiera.
  for(const [k,id] of Object.entries(adFields)){const v=str(b[k],300);if(v)customFields.push({id,field_value:v});}
  customFields.push({id:'DC17cPmLtcRSKjQufUFa',field_value:result==='aplica'?'Aplica':'No aplica'});
+ // SOL-261207-03: desde /seguidor llegan la palabra clave («Palabra clave») y el usuario de Instagram («Usuario IG»); sólo si vienen, para no pisar lo que ya tenga el contacto.
+ if(str(b.kw,120))customFields.push({id:'mEiLnkE2dyNBCOLkOu44',field_value:str(b.kw,120)});
+ if(str(b.ig,120))customFields.push({id:'8YWCEVO8NMJdXay7OaYa',field_value:str(b.ig,120).replace(/^@+/,'').toLowerCase()});
  // SOL-261204-37: el aviso al closer («Origen: …») sale de «Origen actual»; desde acá dice de qué embudo vino el lead.
  customFields.push({id:'7hvQNlK6e3JGPiW1JaJ4',field_value:'Reservas · '+landing});
  return {result,quality,motivo,rubro:answers[MODEL],tags:motivo?['reservas-no-aplica-'+motivo]:[],data:{locationId:LOCATION,firstName,lastName:rest.join(' '),name,email,phone:'+'+phone,customFields,lastAttributionSource:{url:url.href,utmSource:str(b.utm_source)||'direct',utmMedium:str(b.utm_medium)||'none',campaign:str(b.utm_campaign),utmContent:str(b.utm_content),utmTerm:str(b.utm_term),fbclid:str(b.fbclid),gclid:str(b.gclid)}}};
