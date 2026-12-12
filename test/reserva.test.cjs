@@ -13,7 +13,7 @@ test('nombre y apellido en un campo, WhatsApp con país, email y las preguntas d
  const full=require('../server/questions.json').fields;for(const f of q){const o=full.find(x=>x.id===f.id);if(o)assert.deepEqual(f.picklistOptions,o.picklistOptions,f.label);}});
 test('condicional del Excel: obligatoria sólo si en finanzas eligen una opción con Excel',()=>{
  const S='2sg2SekJNPo7FQMGrGJS',X='DKxaXQRPf3AdTwIqAXJl';
- for(const sys of ['Con sistema de gestión y planillas Excel','Solamente con planillas Excel']){const b=input();b[S]=sys;assert.throws(()=>payload(b),/Completá/);b[X]='Sí';assert.equal(payload(b).data.customFields.find(f=>f.id===X).field_value,'Sí');}
+ for(const sys of ['Con sistema de gestión y planillas Excel','Solamente con planillas Excel']){const b=input();b[S]=sys;assert.throws(()=>payload(b),{message:"Elegí una opción válida.",campo:X});b[X]='Sí';assert.equal(payload(b).data.customFields.find(f=>f.id===X).field_value,'Sí');}
  const b=input();b[S]='Tenemos sistema de gestión pero casi no lo usamos';b[X]='No';const p=payload(b);assert.ok(!p.data.customFields.some(f=>f.id===X));assert.equal(p.result,'aplica');});
 test('regla de Walter: no aplica <10.000 USD, cuaderno o sólo Excel sin datos; aplica + con capital',()=>{
  const S='2sg2SekJNPo7FQMGrGJS',X='DKxaXQRPf3AdTwIqAXJl';
@@ -56,4 +56,22 @@ test('datos del anuncio (SOL-261206-03): se guardan si vienen y no se mandan vac
  for(const [k,id] of Object.entries(ids))assert.equal(con.data.customFields.find(f=>f.id===id).field_value,{adname:'AD 231',adset:'MIX ADS',campaign:'CP VSL',h_ad_id:'111',fbc_id:'222'}[k]);
  assert.ok(con.data.lastAttributionSource.url.includes('h_ad_id=111'));
  const sin=payload(input());for(const id of Object.values(ids))assert.ok(!sin.data.customFields.some(f=>f.id===id),'sin anuncio no pisa lo que ya tiene el contacto');
+});
+
+test('el registro inválido devuelve el campo y el mensaje sin contactar a GHL',async t=>{
+ const h=require('../server/reserva-handler.cjs');
+ process.env.MEG_GHL_API_KEY='k';
+ const fetch=t.mock.method(global,'fetch',()=>{throw Error('No debe llamar a GHL')});
+ for(const [campo,value] of [['phone','12'],['name',''],['email','correo'],[q[0].id,'opción inventada']]){
+  let status,result;
+  const body={...input(),accion:'registro',[campo]:value};
+  await h({method:'POST',body,headers:{origin:'https://metodo.matirandazzook.com'}},{
+   setHeader(){},status(code){status=code;return this},json(data){result=data}
+  });
+  assert.equal(status,400);
+  assert.equal(result.ok,false);
+  assert.equal(result.campo,campo);
+  assert.ok(result.error);
+ }
+ assert.equal(fetch.mock.callCount(),0);
 });

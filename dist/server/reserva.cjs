@@ -36,6 +36,9 @@ function classify(answers){
  return {result,motivo,quality:result==='aplica'&&!menos10k&&capital.slice(1).includes(answers[CAPITAL])};
 }
 
+function invalidField(campo,message){
+ return Object.assign(new Error(message),{campo});
+}
 function payload(b){
  if(!b||typeof b!=='object')throw Error('Datos inválidos.');
  const email=str(b.email,254).toLowerCase();
@@ -44,13 +47,13 @@ function payload(b){
  if(country==='54'){local=local.replace(/^549?(?=\d{10}$)/,'');if(local.length===12)for(const a of [4,3,2])if(local.substr(a,2)==='15'){local=local.slice(0,a)+local.slice(a+2);break;}if(!local.startsWith('9'))local='9'+local;}
  else if(country&&local.startsWith(country)&&local.length>country.length+7)local=local.slice(country.length);
  const phone=country+local;
- if(!/^\d{8,15}$/.test(phone))throw Error('Ingresá tu WhatsApp completo, con el código de área.');
+ if(!/^\d{8,15}$/.test(phone))throw invalidField('phone','Ingresá tu WhatsApp completo, con el código de área.');
  const name=str(b.name,200).replace(/\s+/g,' ');
- if(name.length<2)throw Error('Ingresá tu nombre y apellido.');
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Ingresá un correo electrónico válido.');
+ if(name.length<2)throw invalidField('name','Ingresá tu nombre y apellido.');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw invalidField('email','Ingresá un correo electrónico válido.');
  const [firstName,...rest]=name.split(' ');
  const answers={},customFields=[];
- for(const f of questions){if(!visible(f,answers))continue;const value=str(b[f.id]);if(!f.picklistOptions.includes(value))throw Error('Completá todas las preguntas para continuar.');answers[f.id]=value;customFields.push({id:f.id,field_value:f.type==='multiple_options'?[value]:value});}
+ for(const f of questions){if(!visible(f,answers))continue;const value=str(b[f.id]);if(!f.picklistOptions.includes(value))throw invalidField(f.id,'Elegí una opción válida.');answers[f.id]=value;customFields.push({id:f.id,field_value:f.type==='multiple_options'?[value]:value});}
  const {result,quality,motivo}=classify(answers);
  const landing=allowedPaths.includes(b.landing_path)?b.landing_path:'/';
  const url=new URL('https://metodo.matirandazzook.com'+landing);

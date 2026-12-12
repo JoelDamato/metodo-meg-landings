@@ -1,6 +1,6 @@
 // /reservas (SOL-261125-16): funcionamiento de la maqueta de Walter con el calendario real.
 // 1) WhatsApp + nombre; al empezar a escribir el nombre se despliegan las demás preguntas.
-// 2) El calendario se ve siempre, apagado, con los días libres reales; Continuar guarda los datos y lo habilita.
+// 2) Continuar guarda los datos y recién entonces muestra el calendario que corresponde.
 // 3) Día → horarios (en la hora del visitante) → «Confirmar mi llamada» crea la cita → pantalla de listo.
 (()=>{
  const $=id=>document.getElementById(id);
@@ -49,12 +49,86 @@
  const empezo=()=>{if(inicio)return;if(conDatos&&!datosOk())return;inicio=true;fb('trackCustom','InicioRegistro',{},{eventID:'inicio_'+sid})};
  f.addEventListener('input',empezo);f.addEventListener('change',empezo);
 
- function validate(){
-  if(tel.value.replace(/\D/g,'').length<6)return 'Ingresá tu número de WhatsApp.';
-  if(nom.value.trim().length<2)return 'Ingresá tu nombre y apellido.';
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('mail').value.trim()))return 'Ingresá un correo electrónico válido.';
-  for(const s of box.querySelectorAll('select'))if(!s.disabled&&!s.value)return 'Completá todas las preguntas para continuar.';
+ const cc=$('cc'),mail=$('mail'),go=$('go'),continueLabel=go.innerHTML;
+ const example='Ej: 11 5539 1100';
+ const argentinaLocal=value=>value.replace(/\D/g,'').replace(/^0+/,'').replace(/^(?:549|54|9)(?=\d{10}$)/,'');
+ function phoneError(){
+  const digits=cc.value==='54'?argentinaLocal(tel.value):tel.value.replace(/\D/g,'');
+  if(cc.value!=='54')return digits.length<6?'Ingresá tu WhatsApp completo, con el código de área.':'';
+  if(!digits)return 'Escribí tu WhatsApp. '+example;
+  if(digits.length===12&&/^\d{2,4}15/.test(digits))return 'Sin el 15. '+example;
+  const missing=10-digits.length;
+  if(missing>0)return (missing===1?'Falta 1 número.':'Faltan '+missing+' números.')+' '+example;
+  if(missing<0)return (missing===-1?'Sobra 1 número.':'Sobran '+(-missing)+' números.')+' '+example;
   return '';
+ }
+ function fieldError(field){
+  if(field===tel)return phoneError();
+  if(field===nom)return nom.value.trim().length<2?'Escribí tu nombre y apellido.':'';
+  if(field===mail)return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail.value.trim())?'':'Ingresá un correo electrónico válido. Ej: nombre@gmail.com';
+  return field.value?'':'Elegí una opción.';
+ }
+ const fields=[tel,nom,mail,...box.querySelectorAll('select')];
+ function showError(field,message){
+  const control=field===tel?tel.closest('.ph'):field;
+  control.classList.toggle('bad',Boolean(message));
+  const id='error_'+field.id;
+  let hint=$(id);
+  if(!message){
+   field.removeAttribute('aria-invalid');
+   field.removeAttribute('aria-describedby');
+   hint?.remove();
+   return;
+  }
+  if(!hint){
+   hint=document.createElement('p');
+   hint.className='ferr';
+   hint.id=id;
+   field.closest('.fld').append(hint);
+  }
+  hint.textContent=message;
+  field.setAttribute('aria-invalid','true');
+  field.setAttribute('aria-describedby',id);
+ }
+ function focusError(field){
+  field.focus({preventScroll:true});
+  field.scrollIntoView({behavior:reduce,block:'center'});
+ }
+ function updateSummary(){
+  const n=f.querySelectorAll('[aria-invalid="true"]').length;
+  err.textContent=n>1?'Revisá los '+n+' datos en rojo.':n===1?'Revisá el dato en rojo.':'';
+ }
+ function refreshErrors(event){
+  const edited=event.target===cc?tel:event.target;
+  for(const field of fields){
+   if(field.disabled)showError(field,'');
+   else if(field===edited&&field.hasAttribute('aria-invalid'))showError(field,fieldError(field));
+  }
+  updateSummary();
+  go.classList.toggle('listo',fields.every(field=>field.disabled||!fieldError(field)));
+ }
+ f.addEventListener('input',refreshErrors);
+ f.addEventListener('change',refreshErrors);
+ tel.addEventListener('blur',()=>{
+  if(cc.value==='54')tel.value=tel.value.replace(/^\s*0+/,'');
+ });
+ function validate(){
+  more.classList.add('open');
+  for(const field of fields)showError(field,field.disabled?'':fieldError(field));
+  const firstInvalid=f.querySelector('[aria-invalid="true"]');
+  updateSummary();
+  if(firstInvalid)focusError(firstInvalid);
+  return !firstInvalid;
+ }
+ function showRegistrationError(data){
+  const field=fields.find(field=>field.name===data.campo&&!field.disabled);
+  if(!field){
+   err.textContent=data.error||'No pudimos guardar tus datos. Intentá nuevamente.';
+   return;
+  }
+  showError(field,data.error||'Revisá este dato.');
+  updateSummary();
+  focusError(field);
  }
 
  // ---- Calendario ----
@@ -84,7 +158,6 @@
  }
  $('prev').onclick=()=>{view.m--;if(view.m<0){view.m=11;view.y--}render()};
  $('next').onclick=()=>{view.m++;if(view.m>11){view.m=0;view.y++}render()};
- render().then(any=>{if(any===false&&!$('next').disabled)$('next').click()});
 
  function showSlots(day,list){
   const box=$('slots');box.innerHTML='';chosen=null;$('book').style.display='none';err2.textContent='';
@@ -100,29 +173,35 @@
  $('slots').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   $('slots').querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');chosen=b.dataset.start;
-  $('book').style.display='flex';err2.textContent='';$('book').scrollIntoView({behavior:reduce,block:'nearest'});
+  $('book').style.display='flex';err2.textContent='';$('book').scrollIntoView({behavior:reduce,block:'center'});
  });
 
  // ---- Paso 1: Continuar ----
  f.addEventListener('submit',async e=>{
   e.preventDefault();if(sending)return;
-  const m=validate();err.textContent=m;if(m){more.classList.add('open');return}
-  const go=$('go');sending=true;go.disabled=true;go.textContent='Guardando tus datos…';
+  if(!validate())return;
+  sending=true;go.disabled=true;go.textContent='Guardando tus datos…';
   try{
    const body=Object.fromEntries(new FormData(f));body.accion='registro';
+   if(cc.value==='54')body.phone=argentinaLocal(tel.value);
    const r=await fetch('/api/reserva',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-   const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw Error(d.error||'No pudimos guardar tus datos. Intentá nuevamente.');
+   const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok){showRegistrationError(d);return}
    // CompleteRegistration: el registro de los datos quedó guardado (aplique o no).
    fb('track','CompleteRegistration',{aplica:d.aplica?'si':'no'},{eventID:'registro_'+sid});
    $('step1').style.display='none';$('s1').classList.remove('on');$('s2').classList.add('on');
    comprobante=d.comprobante;cal.classList.add('on');
    // Cada uno ve los horarios del calendario que le toca (SOL-261201-07): «Aplica +» con Patricia, el resto sin ella;
    // los que no aplican (SOL-261207-41) agendan en el calendario «No aplica».
-   if(d.agenda&&d.agenda!==agenda){agenda=d.agenda;selDay=null;$('slots').innerHTML='';$('slt').classList.remove('show');$('book').style.display='none';chosen=null;if((await render())===false&&!$('next').disabled)$('next').click()}
-   else grid.querySelectorAll('button.av').forEach(b=>b.disabled=false);
+   agenda=d.agenda||agenda;
    cal.scrollIntoView({behavior:reduce,block:'start'});
-  }catch(x){err.textContent=x.message;go.disabled=false;go.innerHTML='Continuar <span aria-hidden="true">›</span>'}
-  finally{sending=false}
+   if((await render())===false&&!$('next').disabled)$('next').click();
+  }catch{
+   err.textContent='No pudimos guardar tus datos. Intentá nuevamente.';
+  }finally{
+   sending=false;
+   go.disabled=false;
+   go.innerHTML=continueLabel;
+  }
  });
 
  // ---- Paso 2: Confirmar ----
