@@ -27,7 +27,12 @@ async function freeSlots(calendar,from,to,tz){
 }
 
 async function registro(b,res){
- let p;try{p=payload(b)}catch(e){return res.status(400).json({error:e.message});}
+ let p;
+ try{
+  p=payload(b);
+ }catch(e){
+  return res.status(400).json({ok:false,error:e.message,...(e.campo?{campo:e.campo}:{})});
+ }
  const r=await ghl('/contacts/upsert',{method:'POST',version:'2021-07-28',body:JSON.stringify(p.data)});
  const d=await r.json().catch(()=>({}));
  if(!r.ok||!d.contact?.id){console.error('GHL registration rejected',r.status);return res.status(502).json({error:'No pudimos guardar tus datos. Revisá que estén bien e intentá nuevamente.'});}
