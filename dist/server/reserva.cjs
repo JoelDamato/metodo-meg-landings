@@ -11,6 +11,14 @@ const LOCATION='WU2z8kl23Dr3IyBW1hv5';
 // SOL-261207-41 (Jota 7/12): los que NO aplican también agendan, en un calendario propio («No aplica») que atienden Brenda e Ignacio.
 const CALENDARS={plus:process.env.MEG_RESERVAS_CALENDAR_PLUS||'0urfSkacU8NLC2yIKjID',resto:process.env.MEG_RESERVAS_CALENDAR_RESTO||'fpIAkMG5NoN61oFOHche',noaplica:process.env.MEG_RESERVAS_CALENDAR_NOAPLICA||'hZts7OcO8jpnYfdQTRCG'};
 const agendaFor=(quality,noAplica)=>noAplica?'noaplica':quality?'plus':'resto';
+// Agendas por setter (links /reservas-1?agendaset=NI&origen_actual=…&contact_id=…): misma página y mismo formulario que /reservas,
+// pero la cita se crea en el calendario del setter. NI: «Postulacion Meg | RT - NI» (round robin del equipo de Nahuel; él no es miembro,
+// por eso la cita va SIN assignedUserId y el contacto sigue asignado a él). Se elige por lista cerrada: el navegador no puede inventar calendarios ni orígenes.
+const AGENDAS={NI:{setter:'Nahuel Iasci',origen:'Postulación MEG - APSET',calendar:()=>process.env.MEG_RESERVAS_CALENDAR_NI||'3Z12qbkFmtPSa4Bed2zu'}};
+const AGENDASET_FIELD='yzoKPGQN6D6lCNmwDx91',ORIGEN_ACTUAL_FIELD='7hvQNlK6e3JGPiW1JaJ4';
+const agendasetOf=v=>{const k=String(v||'').trim().toUpperCase();return AGENDAS[k]?k:'';};
+const calendarOf=k=>AGENDAS[k]?AGENDAS[k].calendar():'';
+const contactIdOf=v=>/^[A-Za-z0-9]{15,30}$/.test(String(v||'').trim())?String(v).trim():'';
 const allowedPaths=['/','/finanzas','/costos','/rentabilidad','/metodo','/metodomeg','/seguidor'];
 const adFields={adname:'fbraf4GlIIY4qyaU3ulz',adset:'agLfNOcYOIHA3P9raIhT',campaign:'rywciNKckxiB9Sz2zuHm',h_ad_id:'8BMK5AwLnR2F6hzMf3eY',fbc_id:'QsiV01Qgfv26HZHDGkYq'};
 const utmFields={utm_source:'k96ikVbLB6JfxXSE2DG1',utm_medium:'sitlucva1eFh1SgpxWLq',utm_campaign:'rI1TDim3BRrjF5IoC7r2',utm_content:'8sD386EIim4vYYrwRMXd',utm_term:'5upv4d9nF42Q56X2jdP1',fbclid:'W9nmlqGjevDucBnlVQbq'};
@@ -66,8 +74,11 @@ function payload(b){
  if(str(b.kw,120))customFields.push({id:'mEiLnkE2dyNBCOLkOu44',field_value:str(b.kw,120)});
  if(str(b.ig,120))customFields.push({id:'8YWCEVO8NMJdXay7OaYa',field_value:str(b.ig,120).replace(/^@+/,'').toLowerCase()});
  // SOL-261204-37: el aviso al closer («Origen: …») sale de «Origen actual»; desde acá dice de qué embudo vino el lead.
- customFields.push({id:'7hvQNlK6e3JGPiW1JaJ4',field_value:'Reservas · '+landing});
- return {result,quality,motivo,rubro:answers[MODEL],tags:motivo?['reservas-no-aplica-'+motivo]:[],data:{locationId:LOCATION,firstName,lastName:rest.join(' '),name,email,phone:'+'+phone,customFields,lastAttributionSource:{url:url.href,utmSource:str(b.utm_source)||'direct',utmMedium:str(b.utm_medium)||'none',campaign:str(b.utm_campaign),utmContent:str(b.utm_content),utmTerm:str(b.utm_term),fbclid:str(b.fbclid),gclid:str(b.gclid)}}};
+ // Agenda de un setter (agendaset): el origen es el de su lista cerrada (no el que mande la URL) y se guarda quién es el setter.
+ const agendaset=agendasetOf(b.agendaset);
+ if(agendaset)customFields.push({id:AGENDASET_FIELD,field_value:agendaset});
+ customFields.push({id:ORIGEN_ACTUAL_FIELD,field_value:agendaset?AGENDAS[agendaset].origen:'Reservas · '+landing});
+ return {agendaset,contactHint:contactIdOf(b.contact_id),result,quality,motivo,rubro:answers[MODEL],tags:motivo?['reservas-no-aplica-'+motivo]:[],data:{locationId:LOCATION,firstName,lastName:rest.join(' '),name,email,phone:'+'+phone,customFields,lastAttributionSource:{url:url.href,utmSource:str(b.utm_source)||'direct',utmMedium:str(b.utm_medium)||'none',campaign:str(b.utm_campaign),utmContent:str(b.utm_content),utmTerm:str(b.utm_term),fbclid:str(b.fbclid),gclid:str(b.gclid)}}};
 }
 
 // Comprobante firmado: el navegador no puede reservar para otro contacto ni saltear el formulario.
@@ -80,4 +91,4 @@ function verify(receipt,key,maxAge=7200000){
 }
 function validTimezone(tz){try{new Intl.DateTimeFormat('es',{timeZone:tz});return tz;}catch{return 'America/Argentina/Buenos_Aires';}}
 
-module.exports={payload,classify,sign,verify,validTimezone,LOCATION,MODEL,CALENDARS,agendaFor};
+module.exports={payload,classify,sign,verify,validTimezone,LOCATION,MODEL,CALENDARS,agendaFor,AGENDAS,agendasetOf,calendarOf};
