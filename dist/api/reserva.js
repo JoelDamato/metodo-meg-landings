@@ -2,7 +2,7 @@
 //   POST {accion:'registro', …respuestas}  → guarda el contacto en GHL y devuelve un comprobante firmado
 //   GET  ?accion=horarios&desde=AAAA-MM-DD&tz=… → días y horarios libres del mes (en la hora del visitante)
 //   POST {accion:'reservar', comprobante, inicio, tz} → crea la cita para ese contacto
-const {payload,sign,verify,validTimezone,LOCATION,CALENDARS,agendaFor}=require('../server/reserva.cjs');
+const {payload,sign,verify,validTimezone,LOCATION,CALENDARS,agendaFor,AGENDAS,agendasetOf,calendarOf}=require('../server/reserva.cjs');
 const routing=require('../server/thank-you-routing.cjs');
 // Al confirmar la cita va a la thank you publicada que usa hoy el flujo actual (Walter 1/12 14:57, SOL-261201-06).
 // SOL-261203-60 (Walter 3/12): al confirmar va directo a la gracias del rubro (conversión trackeable), no a la genérica.
@@ -33,16 +33,31 @@ async function registro(b,res){
  }catch(e){
   return res.status(400).json({ok:false,error:e.message,...(e.campo?{campo:e.campo}:{})});
  }
- const r=await ghl('/contacts/upsert',{method:'POST',version:'2021-07-28',body:JSON.stringify(p.data)});
- const d=await r.json().catch(()=>({}));
- if(!r.ok||!d.contact?.id){console.error('GHL registration rejected',r.status);return res.status(502).json({error:'No pudimos guardar tus datos. Revisá que estén bien e intentá nuevamente.'});}
+ if(p.agendaset&&!calendarOf(p.agendaset))return res.status(503).json({error:'Esta agenda no está disponible en este momento. Intentá nuevamente en unos minutos.'});
+ // Agenda de un setter con contact_id en el link: esos contactos YA existen en GHL (y ya están asignados al setter). Se trabaja sobre ESE registro:
+ // sólo se le cargan las respuestas del formulario; no se tocan email, teléfono, nombre ni asignación, y no se crea un contacto nuevo.
+ // Si el id no existe (o es de otra location) se cae al upsert por email/teléfono de siempre.
+ let d=null;
+ if(p.agendaset&&p.contactHint){
+  const g=await ghl(`/contacts/${p.contactHint}`,{version:'2021-07-28'}).catch(()=>null);
+  const gc=g&&g.ok?((await g.json().catch(()=>({}))).contact||null):null;
+  if(gc&&gc.id===p.contactHint&&(!gc.locationId||gc.locationId===LOCATION)){
+   const u=await ghl(`/contacts/${gc.id}`,{method:'PUT',version:'2021-07-28',body:JSON.stringify({customFields:p.data.customFields})}).catch(()=>null);
+   if(u&&u.ok)d={contact:{id:gc.id}};else console.error('GHL contact update rejected',u&&u.status);
+  }else console.warn('contact_id del link no existe en GHL: se usa el upsert por email/teléfono');
+ }
+ if(!d){
+  const r=await ghl('/contacts/upsert',{method:'POST',version:'2021-07-28',body:JSON.stringify(p.data)});
+  d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.contact?.id){console.error('GHL registration rejected',r.status);return res.status(502).json({error:'No pudimos guardar tus datos. Revisá que estén bien e intentá nuevamente.'});}
+ }
  // Etiqueta de «no aplica» (dispara el WhatsApp de SOL-261201-08): se SUMA, sin pisar las que ya tiene el contacto.
  const aplica=p.result==='aplica';
  // SOL-261204-02 (Walter 4/12): el que aplica y se registra queda marcado para el recupero sin agenda
  // («Reservas · Recupero sin agenda»: a los 15 min, si no agendó (o si agendó y canceló), le escribe Mati). Vale para nuevos y existentes.
  const tags=[...p.tags,...(aplica?[RECUPERO_TAG]:[])];
  if(tags.length){const t=await ghl(`/contacts/${d.contact.id}/tags`,{method:'POST',version:'2021-07-28',body:JSON.stringify({tags})});if(!t.ok)console.error('GHL tags rejected',t.status);}
- return res.status(200).json({ok:true,aplica,agenda:agendaFor(p.quality,!aplica),comprobante:sign({id:d.contact.id,rubro:p.rubro,q:p.quality?1:0,n:aplica?0:1,at:Date.now()},key())});
+ return res.status(200).json({ok:true,aplica,agenda:p.agendaset||agendaFor(p.quality,!aplica),comprobante:sign({id:d.contact.id,a:p.agendaset||undefined,rubro:p.rubro,q:p.quality?1:0,n:aplica?0:1,at:Date.now()},key())});
 }
 
 async function horarios(q,res){
@@ -51,7 +66,9 @@ async function horarios(q,res){
  const from=Math.max(Date.now(),desde-86400000),to=desde+33*86400000;
  if(to<=from)return res.json({dias:{}});
  // Antes de completar el formulario (vista previa) se muestran los horarios del calendario general («resto»).
- const calendar=CALENDARS[['plus','noaplica'].includes(q.agenda)?q.agenda:'resto'];
+ const as=agendasetOf(q.agenda);
+ const calendar=as?calendarOf(as):CALENDARS[['plus','noaplica'].includes(q.agenda)?q.agenda:'resto'];
+ if(!calendar)return res.status(503).json({error:'Esta agenda no está disponible en este momento.'});
  res.setHeader('Cache-Control','public, max-age=30');
  return res.json({dias:await freeSlots(calendar,from,to,tz)});
 }
@@ -62,10 +79,12 @@ async function reservar(b,res){
  const inicio=String(b.inicio||''),tz=validTimezone(String(b.tz||''));
  const t=Date.parse(inicio);if(!t)return res.status(400).json({error:'Elegí un horario.'});
  // El calendario sale del comprobante firmado (calidad calculada en el servidor), no de lo que mande el navegador.
- const calendar=CALENDARS[agendaFor(r.q===1,r.n===1)];
+ const as=agendasetOf(r.a);
+ const calendar=as?calendarOf(as):CALENDARS[agendaFor(r.q===1,r.n===1)];
+ if(!calendar)return res.status(503).json({error:'Esta agenda no está disponible en este momento.'});
  // Si ya reservó con este formulario, no se crea otra cita.
  const prev=await ghl(`/contacts/${encodeURIComponent(r.id)}/appointments`,{version:'2021-07-28'}).then(x=>x.ok?x.json():{}).catch(()=>({}));
- const done=(prev.events||[]).find(e=>Object.values(CALENDARS).includes(e.calendarId)&&!['cancelled','invalid'].includes(e.appointmentStatus)&&Date.parse(String(e.dateAdded||'').replace(' ','T'))>r.at-5000);
+ const done=(prev.events||[]).find(e=>[...Object.values(CALENDARS),...Object.keys(AGENDAS).map(calendarOf)].includes(e.calendarId)&&!['cancelled','invalid'].includes(e.appointmentStatus)&&Date.parse(String(e.dateAdded||'').replace(' ','T'))>r.at-5000);
  if(done)return res.json({ok:true,yaReservada:true,path:graciasDe(r),appointmentId:done.id,quality:r.q===1});
  // El horario tiene que seguir libre (otra persona pudo tomarlo mientras completaba).
  const day=new Date(t);const slots=await freeSlots(calendar,t-86400000,t+86400000,tz);

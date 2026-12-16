@@ -11,4 +11,8 @@ shutil.copyfile(root/'web/reservas.js',out/'reservas.js')
 (out/'server').mkdir(exist_ok=True);(out/'api').mkdir(exist_ok=True)
 for n in ['reserva.cjs','reserva-questions.json','thank-you-routing.cjs']:shutil.copyfile(root/'server'/n,out/'server'/n)
 (out/'api/reserva.js').write_text((root/'server/reserva-handler.cjs').read_text().replace("require('./","require('../server/"))
+# Agenda de setter (Nahuel): /reservas-1 sirve la misma página; el código de agenda se toma de la ruta (web/reservas.js). Idempotente.
+v=json.loads((out/'vercel.json').read_text());v.setdefault('rewrites',[])
+if not any(r.get('source')=='/reservas-1' for r in v['rewrites']):v['rewrites'].append({'source':'/reservas-1','destination':'/reservas'})
+(out/'vercel.json').write_text(json.dumps(v))
 print('/reservas: maqueta de Walter con el calendario real (api/reserva).')
