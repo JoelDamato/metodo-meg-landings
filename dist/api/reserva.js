@@ -35,15 +35,24 @@ async function registro(b,res){
  }
  if(p.agendaset&&!calendarOf(p.agendaset))return res.status(503).json({error:'Esta agenda no está disponible en este momento. Intentá nuevamente en unos minutos.'});
  // Agenda de un setter con contact_id en el link: esos contactos YA existen en GHL (y ya están asignados al setter). Se trabaja sobre ESE registro:
- // sólo se le cargan las respuestas del formulario; no se tocan email, teléfono, nombre ni asignación, y no se crea un contacto nuevo.
+ // se le cargan las respuestas del formulario y, si le faltan, email/teléfono/nombre (nunca se pisan los que tiene ni la asignación); no se crea un contacto nuevo.
  // Si el id no existe (o es de otra location) se cae al upsert por email/teléfono de siempre.
  let d=null;
  if(p.agendaset&&p.contactHint){
   const g=await ghl(`/contacts/${p.contactHint}`,{version:'2021-07-28'}).catch(()=>null);
   const gc=g&&g.ok?((await g.json().catch(()=>({}))).contact||null):null;
   if(gc&&gc.id===p.contactHint&&(!gc.locationId||gc.locationId===LOCATION)){
-   const u=await ghl(`/contacts/${gc.id}`,{method:'PUT',version:'2021-07-28',body:JSON.stringify({customFields:p.data.customFields})}).catch(()=>null);
-   if(u&&u.ok)d={contact:{id:gc.id}};else console.error('GHL contact update rejected',u&&u.status);
+   // El contacto del setter (p. ej. el de Instagram) suele venir sin teléfono ni mail: se completan SOLO los que le faltan (nunca se pisan los que ya tiene),
+   // así los datos del formulario quedan en ESTE contacto y GHL no genera un duplicado. Si GHL rechaza esos datos (ya los tiene otro contacto), se guardan sólo las respuestas.
+   const fill={};
+   if(!gc.email&&p.data.email)fill.email=p.data.email;
+   if(!gc.phone&&p.data.phone)fill.phone=p.data.phone;
+   if(!gc.firstName&&!gc.lastName&&!gc.name&&p.data.firstName){fill.firstName=p.data.firstName;if(p.data.lastName)fill.lastName=p.data.lastName;}
+   const put=body=>ghl(`/contacts/${gc.id}`,{method:'PUT',version:'2021-07-28',body:JSON.stringify(body)}).catch(()=>null);
+   let u=await put({customFields:p.data.customFields,...fill});
+   if((!u||!u.ok)&&Object.keys(fill).length){console.warn('GHL contact update con datos rechazado',u&&u.status,': se guardan sólo las respuestas');u=await put({customFields:p.data.customFields});}
+   if(u&&u.ok)d={contact:{id:gc.id}};
+   else{console.error('GHL contact update rejected',u&&u.status);return res.status(502).json({error:'No pudimos guardar tus datos. Revisá que estén bien e intentá nuevamente.'});}
   }else console.warn('contact_id del link no existe en GHL: se usa el upsert por email/teléfono');
  }
  if(!d){
