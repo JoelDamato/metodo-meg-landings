@@ -1,15 +1,18 @@
 // /api/reserva — registro, horarios libres y cita del calendario real de GHL (SOL-261125-16).
 //   POST {accion:'registro', …respuestas}  → guarda el contacto en GHL y devuelve un comprobante firmado
+//   POST {accion:'precarga', contact_id} → link personalizado: si el contacto ya está en GHL dice qué datos faltan; si no falta ninguno, devuelve el comprobante
 //   GET  ?accion=horarios&desde=AAAA-MM-DD&tz=… → días y horarios libres del mes (en la hora del visitante)
 //   POST {accion:'reservar', comprobante, inicio, tz} → crea la cita para ese contacto
-const {payload,sign,verify,validTimezone,LOCATION,CALENDARS,agendaFor,AGENDAS,agendasetOf,calendarOf}=require('../server/reserva.cjs');
+const {payload,classify,contactIdOf,origenDe,datosDe,faltantes,completar,MODEL,ORIGEN_ACTUAL_FIELD,APLICA_FIELD,sign,verify,validTimezone,LOCATION,CALENDARS,agendaFor,AGENDAS,agendasetOf,calendarOf}=require('../server/reserva.cjs');
 const routing=require('../server/thank-you-routing.cjs');
 // Al confirmar la cita va a la thank you publicada que usa hoy el flujo actual (Walter 1/12 14:57, SOL-261201-06).
 // SOL-261203-60 (Walter 3/12): al confirmar va directo a la gracias del rubro (conversión trackeable), no a la genérica.
 const graciasDe=r=>routing.resolve(r&&r.rubro)||'/gracias-por-agendar/general';
 const GHL='https://services.leadconnectorhq.com';
 const RECUPERO_TAG='reservas-inicio-sin-agenda';
-const origins=['https://metodo.matirandazzook.com','https://meg-landings-wally.vercel.app',...String(process.env.MEG_EXTRA_ORIGINS||'').split(',').filter(Boolean)];
+const origins=['https://metodo.matirandazzook.com','https://meg-landings-wally.vercel.app',...String(process.env.MEG_EXTRA_ORIGINS||'').split(',').filter(Boolean),
+ // Sólo en las previews de Vercel: su propia URL, para poder probar antes de publicar.
+ ...(process.env.VERCEL_ENV==='preview'?[process.env.VERCEL_URL,process.env.VERCEL_BRANCH_URL].filter(Boolean).map(u=>'https://'+u):[])];
 const key=()=>process.env.MEG_GHL_API_KEY;
 const ghl=(path,opt={})=>fetch(GHL+path,{...opt,headers:{Authorization:'Bearer '+key(),Version:opt.version||'2021-04-15','Content-Type':'application/json'},signal:AbortSignal.timeout(20000)});
 
@@ -26,22 +29,54 @@ async function freeSlots(calendar,from,to,tz){
  return days;
 }
 
+// Contacto del link (contact_id): sólo si existe y es de esta location.
+async function contacto(id){
+ if(!id)return null;
+ const g=await ghl(`/contacts/${id}`,{version:'2021-07-28'}).catch(()=>null);
+ const c=g&&g.ok?((await g.json().catch(()=>({}))).contact||null):null;
+ return c&&c.id===id&&(!c.locationId||c.locationId===LOCATION)?c:null;
+}
+// Citas activas del contacto en los calendarios de reservas.
+async function citas(id){
+ const d=await ghl(`/contacts/${encodeURIComponent(id)}/appointments`,{version:'2021-07-28'}).then(x=>x.ok?x.json():{}).catch(()=>({}));
+ const propios=[...Object.values(CALENDARS),...Object.keys(AGENDAS).map(calendarOf)];
+ return (d.events||[]).filter(e=>propios.includes(e.calendarId)&&!['cancelled','invalid'].includes(e.appointmentStatus));
+}
+// La hora de la cita viene sin zona, en la de la cuenta (Argentina).
+const futura=e=>{const s=String(e.startTime||'').replace(' ','T');return Date.parse(/(Z|[+-]\d{2}:?\d{2})$/.test(s)?s:s+'-03:00')>Date.now();};
+
+// Link personalizado (Walter 22/12): el que ya está cargado va directo a elegir horario; si le falta algo, se le pide sólo eso.
+// Abrir el link NO escribe en GHL ni pone etiquetas (dispararían WhatsApps). El link se puede reenviar: nunca se devuelven
+// teléfono, email ni respuestas, sólo el nombre y los 4 últimos números para que la persona se reconozca.
+async function precarga(b,res){
+ const c=agendasetOf(b.agendaset)?null:await contacto(contactIdOf(b.contact_id));
+ if(!c)return res.json({ok:true,encontrado:false});
+ const datos=datosDe(c),faltan=faltantes(datos);
+ const base={ok:true,encontrado:true,nombre:(datos.name||'').split(' ')[0],telefono:(datos.phone||'').slice(-4),faltan};
+ if((await citas(c.id)).some(futura))return res.json({...base,yaReservada:true});
+ if(faltan.length)return res.json(base);
+ const {result,quality}=classify(datos),aplica=result==='aplica';
+ return res.json({...base,agenda:agendaFor(quality,!aplica),comprobante:sign({id:c.id,rubro:datos[MODEL],q:quality?1:0,n:aplica?0:1,p:1,o:origenDe(b),at:Date.now()},key())});
+}
+
 async function registro(b,res){
+ // Con contact_id en el link de /reservas, lo que el formulario no pidió se completa con lo que el contacto ya tiene.
+ const hint=contactIdOf(b.contact_id),gc=await contacto(hint),propio=!!gc&&!agendasetOf(b.agendaset);
  let p;
  try{
-  p=payload(b);
+  p=payload(propio?completar(b,datosDe(gc)):b);
  }catch(e){
   return res.status(400).json({ok:false,error:e.message,...(e.campo?{campo:e.campo}:{})});
  }
  if(p.agendaset&&!calendarOf(p.agendaset))return res.status(503).json({error:'Esta agenda no está disponible en este momento. Intentá nuevamente en unos minutos.'});
- // Agenda de un setter con contact_id en el link: esos contactos YA existen en GHL (y ya están asignados al setter). Se trabaja sobre ESE registro:
+ // Link con contact_id (agenda de un setter o precarga de /reservas): esos contactos YA existen en GHL (los del setter, ya asignados a él). Se trabaja sobre ESE registro:
  // se le cargan las respuestas del formulario y, si le faltan, email/teléfono/nombre (nunca se pisan los que tiene ni la asignación); no se crea un contacto nuevo.
  // Si el id no existe (o es de otra location) se cae al upsert por email/teléfono de siempre.
  let d=null;
- if(p.agendaset&&p.contactHint){
-  const g=await ghl(`/contacts/${p.contactHint}`,{version:'2021-07-28'}).catch(()=>null);
-  const gc=g&&g.ok?((await g.json().catch(()=>({}))).contact||null):null;
-  if(gc&&gc.id===p.contactHint&&(!gc.locationId||gc.locationId===LOCATION)){
+ if(hint){
+  if(gc){
+   // En la precarga los campos vacíos (p. ej. UTM que no vienen en el link) no se mandan: borrarían la atribución que ya tiene el contacto.
+   const customFields=propio?p.data.customFields.filter(f=>f.field_value!==''):p.data.customFields;
    // El contacto del setter (p. ej. el de Instagram) suele venir sin teléfono ni mail: se completan SOLO los que le faltan (nunca se pisan los que ya tiene),
    // así los datos del formulario quedan en ESTE contacto y GHL no genera un duplicado. Si GHL rechaza esos datos (ya los tiene otro contacto), se guardan sólo las respuestas.
    const fill={};
@@ -49,8 +84,8 @@ async function registro(b,res){
    if(!gc.phone&&p.data.phone)fill.phone=p.data.phone;
    if(!gc.firstName&&!gc.lastName&&!gc.name&&p.data.firstName){fill.firstName=p.data.firstName;if(p.data.lastName)fill.lastName=p.data.lastName;}
    const put=body=>ghl(`/contacts/${gc.id}`,{method:'PUT',version:'2021-07-28',body:JSON.stringify(body)}).catch(()=>null);
-   let u=await put({customFields:p.data.customFields,...fill});
-   if((!u||!u.ok)&&Object.keys(fill).length){console.warn('GHL contact update con datos rechazado',u&&u.status,': se guardan sólo las respuestas');u=await put({customFields:p.data.customFields});}
+   let u=await put({customFields,...fill});
+   if((!u||!u.ok)&&Object.keys(fill).length){console.warn('GHL contact update con datos rechazado',u&&u.status,': se guardan sólo las respuestas');u=await put({customFields});}
    if(u&&u.ok)d={contact:{id:gc.id}};
    else{console.error('GHL contact update rejected',u&&u.status);return res.status(502).json({error:'No pudimos guardar tus datos. Revisá que estén bien e intentá nuevamente.'});}
   }else console.warn('contact_id del link no existe en GHL: se usa el upsert por email/teléfono');
@@ -92,16 +127,18 @@ async function reservar(b,res){
  const calendar=as?calendarOf(as):CALENDARS[agendaFor(r.q===1,r.n===1)];
  if(!calendar)return res.status(503).json({error:'Esta agenda no está disponible en este momento.'});
  // Si ya reservó con este formulario, no se crea otra cita.
- const prev=await ghl(`/contacts/${encodeURIComponent(r.id)}/appointments`,{version:'2021-07-28'}).then(x=>x.ok?x.json():{}).catch(()=>({}));
- const done=(prev.events||[]).find(e=>[...Object.values(CALENDARS),...Object.keys(AGENDAS).map(calendarOf)].includes(e.calendarId)&&!['cancelled','invalid'].includes(e.appointmentStatus)&&Date.parse(String(e.dateAdded||'').replace(' ','T'))>r.at-5000);
- if(done)return res.json({ok:true,yaReservada:true,path:graciasDe(r),appointmentId:done.id,quality:r.q===1});
+ // Con precarga (r.p) alcanza con que tenga una llamada futura: el link se puede abrir muchas veces.
+ const done=(await citas(r.id)).find(e=>(r.p&&futura(e))||Date.parse(String(e.dateAdded||'').replace(' ','T'))>r.at-5000);
+ if(done)return res.json({ok:true,yaReservada:true,path:graciasDe(r),rubro:r.rubro,appointmentId:done.id,quality:r.q===1});
  // El horario tiene que seguir libre (otra persona pudo tomarlo mientras completaba).
  const day=new Date(t);const slots=await freeSlots(calendar,t-86400000,t+86400000,tz);
  if(!Object.values(slots).flat().some(s=>Date.parse(s)===t))return res.status(409).json({error:'Ese horario se acaba de ocupar. Elegí otro, por favor.',ocupado:true});
+ // Precarga completa: no pasó por el registro, así que el origen se guarda acá, antes de la cita (lo usa el aviso al closer).
+ if(r.p){const u=await ghl(`/contacts/${encodeURIComponent(r.id)}`,{method:'PUT',version:'2021-07-28',body:JSON.stringify({customFields:[{id:ORIGEN_ACTUAL_FIELD,field_value:r.o},{id:APLICA_FIELD,field_value:r.n?'No aplica':'Aplica'}]})}).catch(()=>null);if(!u||!u.ok)console.error('GHL origen rejected',u&&u.status);}
  const c=await ghl('/calendars/events/appointments',{method:'POST',body:JSON.stringify({calendarId:calendar,locationId:LOCATION,contactId:r.id,startTime:new Date(t).toISOString(),appointmentStatus:'confirmed',toNotify:true})});
  const a=await c.json().catch(()=>({}));
  if(!c.ok||!a.id){console.error('GHL appointment rejected',c.status,JSON.stringify(a).slice(0,300));return res.status(502).json({error:'No pudimos reservar ese horario. Probá con otro o intentá nuevamente.'});}
- return res.json({ok:true,inicio:a.startTime||day.toISOString(),path:graciasDe(r),appointmentId:a.id,quality:r.q===1});
+ return res.json({ok:true,inicio:a.startTime||day.toISOString(),path:graciasDe(r),rubro:r.rubro,appointmentId:a.id,quality:r.q===1});
 }
 
 module.exports=async function(req,res){
@@ -113,6 +150,7 @@ module.exports=async function(req,res){
   if(!origins.includes(req.headers.origin))return res.status(403).json({error:'Origen inválido.'});
   let b=req.body;try{if(typeof b==='string')b=JSON.parse(b);if(JSON.stringify(b).length>16000)throw Error();}catch{return res.status(400).json({error:'Datos inválidos.'});}
   if(b?.website)return res.status(400).json({error:'No se pudo enviar el formulario.'});
+  if(b?.accion==='precarga')return await precarga(b,res);
   if(b?.accion==='registro')return await registro(b,res);
   if(b?.accion==='reservar')return await reservar(b,res);
   return res.status(400).json({error:'Acción inválida.'});
