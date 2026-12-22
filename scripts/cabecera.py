@@ -31,6 +31,7 @@ OG = {
                  "Elegí día y horario para tu llamada con el equipo de Matías Randazzo.", "reservas"),
 }
 OG["index"] = OG["finanzas"]
+OG["reservas-bonificacion"] = OG["reservas"]
 OG["metodomeg"] = OG["metodo"]
 RUTA = {"index": "/", "gracias-general": "/gracias/general"}
 

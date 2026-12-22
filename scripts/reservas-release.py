@@ -15,4 +15,10 @@ for n in ['reserva.cjs','reserva-questions.json','thank-you-routing.cjs']:shutil
 v=json.loads((out/'vercel.json').read_text());v.setdefault('rewrites',[])
 if not any(r.get('source')=='/reservas-1' for r in v['rewrites']):v['rewrites'].append({'source':'/reservas-1','destination':'/reservas'})
 (out/'vercel.json').write_text(json.dumps(v))
+# /reservas-bonificacion (Walter 22/12): clon de /reservas con precarga por contact_id, etiqueta y origen propios. Mismo HTML, otro script y otra API.
+h=(out/'reservas.html').read_text();assert h.count('src="/reservas.js"')==1 and h.count('</head>')==1
+(out/'reservas-bonificacion.html').write_text(h.replace('src="/reservas.js"','src="/reservas-bonificacion.js"').replace('</head>','<style id="precarga">.precarga{margin:16px 20px 0;padding:12px 14px;border-radius:10px;background:#eef3ff;color:#18223c;font-size:14px;line-height:1.45}.precarga a{color:var(--royal);font-weight:600}</style>\n</head>'))
+shutil.copyfile(root/'web/reservas-bonificacion.js',out/'reservas-bonificacion.js')
+shutil.copyfile(root/'server/reserva-bonificacion.cjs',out/'server/reserva-bonificacion.cjs')
+(out/'api/reserva-bonificacion.js').write_text((root/'server/reserva-bonificacion-handler.cjs').read_text().replace("require('./reserva-handler.cjs')","require('./reserva.js')").replace("require('./reserva.cjs')","require('../server/reserva.cjs')").replace("require('./reserva-bonificacion.cjs')","require('../server/reserva-bonificacion.cjs')").replace("require('./thank-you-routing.cjs')","require('../server/thank-you-routing.cjs')"))
 print('/reservas: maqueta de Walter con el calendario real (api/reserva).')
