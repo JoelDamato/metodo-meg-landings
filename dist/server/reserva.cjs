@@ -15,7 +15,7 @@ const agendaFor=(quality,noAplica)=>noAplica?'noaplica':quality?'plus':'resto';
 // pero la cita se crea en el calendario del setter. NI: «Postulacion Meg | RT - NI» (round robin del equipo de Nahuel; él no es miembro,
 // por eso la cita va SIN assignedUserId y el contacto sigue asignado a él). Se elige por lista cerrada: el navegador no puede inventar calendarios ni orígenes.
 const AGENDAS={NI:{setter:'Nahuel Iasci',origen:'Postulación MEG - APSET',calendar:()=>process.env.MEG_RESERVAS_CALENDAR_NI||'3Z12qbkFmtPSa4Bed2zu'}};
-const AGENDASET_FIELD='yzoKPGQN6D6lCNmwDx91',ORIGEN_ACTUAL_FIELD='7hvQNlK6e3JGPiW1JaJ4';
+const AGENDASET_FIELD='yzoKPGQN6D6lCNmwDx91',ORIGEN_ACTUAL_FIELD='7hvQNlK6e3JGPiW1JaJ4',APLICA_FIELD='DC17cPmLtcRSKjQufUFa';
 const agendasetOf=v=>{const k=String(v||'').trim().toUpperCase();return AGENDAS[k]?k:'';};
 const calendarOf=k=>AGENDAS[k]?AGENDAS[k].calendar():'';
 const contactIdOf=v=>/^[A-Za-z0-9]{15,30}$/.test(String(v||'').trim())?String(v).trim():'';
@@ -26,6 +26,7 @@ const questions=require('./reserva-questions.json').fields;
 const REVENUE='PddCUxnULUR7V2KwinRk',CAPITAL='s1ftWyoSj9TTkKdJNNhF',MODEL='auI2TkFngL0NXTEDjMiy',SYSTEM='2sg2SekJNPo7FQMGrGJS',EXCEL='DKxaXQRPf3AdTwIqAXJl';
 const opts=id=>questions.find(f=>f.id===id).picklistOptions;
 const visible=(f,answers)=>!f.showIf||String(answers[f.showIf.field]||'').includes(f.showIf.contains);
+const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const str=(v,n=500)=>typeof v==='string'?v.trim().slice(0,n):'';
 
 // Regla de aplica de Walter (24-11, SOL-261124-24): NO aplica si factura menos de 10.000 USD al mes, si lleva las
@@ -44,6 +45,29 @@ function classify(answers){
  return {result,motivo,quality:result==='aplica'&&!menos10k&&capital.slice(1).includes(answers[CAPITAL])};
 }
 
+// Precarga (Walter 22/12): link /reservas?contact_id={{contact.id}}&origen_actual=… para contactos que ya están en GHL.
+// El origen de campaña sale de esta lista cerrada (se compara sin tildes ni mayúsculas): el navegador no puede inventar orígenes.
+const CAMPANAS=['Postulacion Meg - Bonificacion Diciembre 2026'];
+const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const landingOf=v=>allowedPaths.includes(v)?v:'/';
+const origenDe=b=>CAMPANAS.find(c=>normal(c)===normal(b.origen_actual))||'Reservas · '+landingOf(b.landing_path);
+// Lo que el contacto ya tiene cargado, con las claves del formulario. Sólo cuentan los valores que hoy son válidos.
+function datosDe(c){
+ const out={},name=[c.firstName,c.lastName].filter(Boolean).join(' ').trim()||str(c.name,200);
+ if(name.length>1)out.name=name;
+ const phone=String(c.phone||'').replace(/\D/g,'');if(/^\d{8,15}$/.test(phone))out.phone=phone;
+ const email=str(c.email,254).toLowerCase();if(EMAIL.test(email))out.email=email;
+ for(const f of questions){const raw=(c.customFields||[]).find(x=>x.id===f.id)?.value,v=str(Array.isArray(raw)?raw[0]:raw);if(f.picklistOptions.includes(v))out[f.id]=v;}
+ return out;
+}
+const faltantes=d=>[...['phone','name','email'].filter(k=>!d[k]),...questions.filter(f=>visible(f,d)&&!d[f.id]).map(f=>f.id)];
+// Completa SOLO lo que el formulario mandó vacío; lo que la persona escribió manda.
+function completar(b,d){
+ const out={...b};
+ for(const [k,v] of Object.entries(d))if(!str(out[k])){out[k]=v;if(k==='phone')out.country='';}
+ return out;
+}
+
 function invalidField(campo,message){
  return Object.assign(new Error(message),{campo});
 }
@@ -58,18 +82,18 @@ function payload(b){
  if(!/^\d{8,15}$/.test(phone))throw invalidField('phone','Ingresá tu WhatsApp completo, con el código de área.');
  const name=str(b.name,200).replace(/\s+/g,' ');
  if(name.length<2)throw invalidField('name','Ingresá tu nombre y apellido.');
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw invalidField('email','Ingresá un correo electrónico válido.');
+ if(!EMAIL.test(email))throw invalidField('email','Ingresá un correo electrónico válido.');
  const [firstName,...rest]=name.split(' ');
  const answers={},customFields=[];
  for(const f of questions){if(!visible(f,answers))continue;const value=str(b[f.id]);if(!f.picklistOptions.includes(value))throw invalidField(f.id,'Elegí una opción válida.');answers[f.id]=value;customFields.push({id:f.id,field_value:f.type==='multiple_options'?[value]:value});}
  const {result,quality,motivo}=classify(answers);
- const landing=allowedPaths.includes(b.landing_path)?b.landing_path:'/';
+ const landing=landingOf(b.landing_path);
  const url=new URL('https://metodo.matirandazzook.com'+landing);
  for(const k of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','fbclid','gclid','wbraid','gbraid','adname','adset','campaign','h_ad_id','fbc_id']){const v=str(b[k]);if(v)url.searchParams.set(k,v);}
  for(const [k,id] of Object.entries(utmFields))customFields.push({id,field_value:str(b[k])});
  // SOL-261206-03: datos del anuncio (adname, adset, campaign, h_ad_id, fbc_id). Sólo si vienen: sin anuncio no se pisa lo que ya tiene el contacto; con anuncio se actualizan aunque ya existiera.
  for(const [k,id] of Object.entries(adFields)){const v=str(b[k],300);if(v)customFields.push({id,field_value:v});}
- customFields.push({id:'DC17cPmLtcRSKjQufUFa',field_value:result==='aplica'?'Aplica':'No aplica'});
+ customFields.push({id:APLICA_FIELD,field_value:result==='aplica'?'Aplica':'No aplica'});
  // SOL-261207-03: desde /seguidor llegan la palabra clave («Palabra clave») y el usuario de Instagram («Usuario IG»); sólo si vienen, para no pisar lo que ya tenga el contacto.
  if(str(b.kw,120))customFields.push({id:'mEiLnkE2dyNBCOLkOu44',field_value:str(b.kw,120)});
  if(str(b.ig,120))customFields.push({id:'8YWCEVO8NMJdXay7OaYa',field_value:str(b.ig,120).replace(/^@+/,'').toLowerCase()});
@@ -77,7 +101,7 @@ function payload(b){
  // Agenda de un setter (agendaset): el origen es el de su lista cerrada (no el que mande la URL) y se guarda quién es el setter.
  const agendaset=agendasetOf(b.agendaset);
  if(agendaset)customFields.push({id:AGENDASET_FIELD,field_value:agendaset});
- customFields.push({id:ORIGEN_ACTUAL_FIELD,field_value:agendaset?AGENDAS[agendaset].origen:'Reservas · '+landing});
+ customFields.push({id:ORIGEN_ACTUAL_FIELD,field_value:agendaset?AGENDAS[agendaset].origen:origenDe(b)});
  return {agendaset,contactHint:contactIdOf(b.contact_id),result,quality,motivo,rubro:answers[MODEL],tags:motivo?['reservas-no-aplica-'+motivo]:[],data:{locationId:LOCATION,firstName,lastName:rest.join(' '),name,email,phone:'+'+phone,customFields,lastAttributionSource:{url:url.href,utmSource:str(b.utm_source)||'direct',utmMedium:str(b.utm_medium)||'none',campaign:str(b.utm_campaign),utmContent:str(b.utm_content),utmTerm:str(b.utm_term),fbclid:str(b.fbclid),gclid:str(b.gclid)}}};
 }
 
@@ -91,4 +115,4 @@ function verify(receipt,key,maxAge=7200000){
 }
 function validTimezone(tz){try{new Intl.DateTimeFormat('es',{timeZone:tz});return tz;}catch{return 'America/Argentina/Buenos_Aires';}}
 
-module.exports={payload,classify,sign,verify,validTimezone,LOCATION,MODEL,CALENDARS,agendaFor,AGENDAS,agendasetOf,calendarOf};
+module.exports={payload,classify,sign,verify,validTimezone,LOCATION,MODEL,CALENDARS,agendaFor,AGENDAS,agendasetOf,calendarOf,contactIdOf,origenDe,datosDe,faltantes,completar,ORIGEN_ACTUAL_FIELD,APLICA_FIELD};
