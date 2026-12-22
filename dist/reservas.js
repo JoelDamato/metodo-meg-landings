@@ -7,7 +7,7 @@
  const f=$('f'),more=$('more'),nom=$('nom'),tel=$('tel'),err=$('err'),err2=$('err2'),cal=$('cal'),grid=$('grid');
  const tz=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Argentina/Buenos_Aires'}catch{return 'America/Argentina/Buenos_Aires'}})();
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
- let comprobante=null,chosen=null,sending=false,agenda='resto',faltan=null;
+ let comprobante=null,chosen=null,sending=false,agenda='resto';
  // Agenda de un setter: /reservas-1 (o ?agendaset=NI) usa la misma página; el servidor valida el código y el calendario.
  const qs=new URLSearchParams(location.search),AGS=(qs.get('agendaset')||(location.pathname.replace(/\/$/,'')==='/reservas-1'?'NI':'')).trim().toUpperCase().slice(0,8);
  if(/^[A-Z]{1,8}$/.test(AGS))agenda=AGS;
@@ -28,8 +28,7 @@
  function conditionals(){
   for(const d of box.querySelectorAll('[data-show-if]')){
    const c=JSON.parse(d.dataset.showIf),src=$('q_'+c.field),s=d.querySelector('select');
-   // Con datos precargados el servidor ya dijo qué falta; si la pregunta de la que depende también falta, manda lo que elijan acá.
-   const show=faltan&&!faltan.includes(c.field)?faltan.includes(s.name):!!src&&src.value.includes(c.contains);d.hidden=!show;s.disabled=!show;
+   const show=!!src&&src.value.includes(c.contains);d.hidden=!show;s.disabled=!show;
    if(!show){s.value='';s.classList.remove('has')}
   }
  }
@@ -210,46 +209,8 @@
   }
  });
 
- // ---- Precarga: link personalizado /reservas?contact_id={{contact.id}} (Walter 22/12) ----
- // Si el contacto ya está en GHL con todo cargado va directo al calendario; si le falta algo, se le pide sólo eso.
- // Ante cualquier problema (id inexistente, sin conexión, demora) queda el formulario completo de siempre.
- async function precargar(id){
-  const paso=$('step1'),aviso=document.createElement('p');
-  aviso.className='precarga';aviso.setAttribute('role','status');aviso.textContent='Buscando tus datos…';
-  paso.before(aviso);paso.style.display='none';
-  let d=null;
-  try{
-   const r=await fetch('/api/reserva',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(9000),
-    body:JSON.stringify({accion:'precarga',contact_id:id,origen_actual:qs.get('origen_actual')||'',landing_path:f.elements.landing_path.value})});
-   if(r.ok)d=await r.json();
-  }catch{}
-  if(!d||!d.encontrado){aviso.remove();paso.style.display='';return}
-  const nombre=d.nombre?d.nombre[0].toUpperCase()+d.nombre.slice(1):'';
-  const otro=new URL(location.href);otro.searchParams.delete('contact_id');
-  const link=document.createElement('a');link.href=otro.href;link.textContent='¿No sos vos? Completá tus datos';
-  const decir=t=>aviso.replaceChildren('Hola'+(nombre?' '+nombre:'')+', ya tenemos '+(d.faltan.length?'parte de ':'')+'tus datos'+(d.telefono?' (WhatsApp terminado en '+d.telefono+')':'')+'. '+t,link);
-  if(d.yaReservada){
-   decir('');$('ftit').textContent='Ya tenés tu llamada agendada';
-   $('fmsg').textContent='Si necesitás cambiar el horario, escribinos por WhatsApp.';$('final').classList.add('show');return;
-  }
-  if(d.comprobante){
-   decir('Sólo elegí día y horario. ');
-   comprobante=d.comprobante;agenda=d.agenda||agenda;
-   $('s1').classList.remove('on');$('s2').classList.add('on');cal.classList.add('on');
-   if((await render())===false&&!$('next').disabled)$('next').click();
-   return;
-  }
-  decir('Completá lo que falta y elegí tu horario. ');
-  faltan=d.faltan;
-  for(const field of fields)if(!field.closest('[data-show-if]')&&!faltan.includes(field.name)){field.disabled=true;field.closest('.fld').hidden=true}
-  if(tel.disabled)cc.disabled=true;
-  conditionals();more.classList.add('open');paso.style.display='';
- }
- const cid=(qs.get('contact_id')||'').trim();
- if(/^[A-Za-z0-9]{15,30}$/.test(cid)&&!AGS)precargar(cid);
-
  // ---- Paso 2: Confirmar ----
- function pixel(r){if(typeof window.fbq!=='function'||!r.appointmentId)return;const rubro=(f.querySelector('[name="auI2TkFngL0NXTEDjMiy"]')||{}).value||r.rubro||'';
+ function pixel(r){if(typeof window.fbq!=='function'||!r.appointmentId)return;const rubro=(f.querySelector('[name="auI2TkFngL0NXTEDjMiy"]')||{}).value||'';
   // Walter 1/12 15:18: LlamadaAgendada en TODA cita confirmada; si es de calidad (aplica + capital) sale además Schedule.
   window.fbq('trackCustom','LlamadaAgendada',{lead_calidad:r.quality?'si':'no',modelo_negocio:rubro},{eventID:'llamada_'+r.appointmentId});
   if(r.quality)window.fbq('track','Schedule',{modelo_negocio:rubro},{eventID:'schedule_'+r.appointmentId});}
