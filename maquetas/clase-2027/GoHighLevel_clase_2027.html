@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clase 2027 · Conexión con GoHighLevel</title>
+<style>
+  :root{--azul:#1d4ed8;--verde:#16a34a;--rojo:#c53030;--gris:#5b6475;--borde:#e2e6ef;--fondo:#f6f8fc}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111827;background:var(--fondo)}
+  .doc{max-width:860px;margin:0 auto;padding:32px 20px 80px}
+  header{background:#0b1a4a;color:#fff;border-radius:18px;padding:28px 26px;margin-bottom:22px}
+  header p{margin:.3rem 0 0;color:#c7d2fe}
+  h1{margin:0;font-size:1.7rem;line-height:1.2}
+  h2{margin:2.2rem 0 .6rem;font-size:1.3rem;color:#0b1a4a;border-bottom:2px solid var(--borde);padding-bottom:.35rem}
+  h3{margin:1.4rem 0 .4rem;font-size:1.05rem}
+  .card{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:18px 20px;margin:12px 0}
+  .aviso{background:#fff7ed;border-color:#fdba74}
+  .ok{background:#f0fdf4;border-color:#86efac}
+  table{width:100%;border-collapse:collapse;font-size:.93rem;background:#fff;border:1px solid var(--borde);border-radius:12px;overflow:hidden;margin:10px 0}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--borde);vertical-align:top}
+  th{background:#eef2fb;font-weight:700}
+  tr:last-child td{border-bottom:0}
+  th,td{overflow-wrap:anywhere}
+  code{overflow-wrap:anywhere;background:#eef2fb;border-radius:5px;padding:1px 5px;font-size:.88em}
+  .tag{display:inline-block;background:#e0e7ff;color:#1e3a8a;border-radius:999px;padding:1px 10px;font-size:.85rem;font-weight:600;margin:2px 2px 2px 0}
+  .msg{background:#e7fbe9;border:1px solid #bbf7d0;border-radius:12px;padding:12px 14px;margin:8px 0;white-space:pre-line;font-size:.95rem}
+  ol li,ul li{margin:.3rem 0}
+  .paso{display:inline-block;background:var(--azul);color:#fff;border-radius:999px;width:1.7rem;height:1.7rem;text-align:center;line-height:1.7rem;font-weight:700;margin-right:.4rem}
+  .gris{color:var(--gris)}
+</style>
+</head>
+<body>
+<div class="doc">
+
+<header>
+  <h1>Clase 2027 · Conexión de las páginas con GoHighLevel</h1>
+  <p>Para Martín · Pedido de Walter · Clase «Profesionalizá las finanzas de tu empresa para el 2027» · lunes 28/12/2026, 19 hs (ARG)</p>
+</header>
+
+<div class="card">
+  <b>Qué buscamos:</b> que cada persona que se registra quede en GoHighLevel con sus datos, se reparta a un setter según su facturación, y que a los que no entran a la comunidad de WhatsApp les llegue un recordatorio automático.
+  Las dos páginas ya mandan los datos: solo hay que crear los webhooks en GoHighLevel y pegar las URLs.
+</div>
+
+<h2>1. Qué hay que pegar en las páginas</h2>
+<table>
+  <tr><th>Página</th><th>Dónde se pega la URL del webhook</th><th>Cuándo manda</th></tr>
+  <tr><td>Landing de registro<br><span class="gris">Clase_2027_registro.html</span></td><td><code>CONFIG.WEBHOOK_URL</code></td><td>Al completar el paso 1 (<code>etapa=inicio</code>) y al terminar el registro (<code>etapa=registro</code>).</td></tr>
+  <tr><td>Página de gracias<br><span class="gris">Clase_2027_gracias.html</span></td><td><code>CONFIG.WEBHOOK_COMUNIDAD_URL</code></td><td>Al tocar «Entrar a la comunidad» (<code>etapa=comunidad</code>) y al agendar la clase (<code>etapa=agendo</code>).</td></tr>
+</table>
+<p>Puede ser la misma URL en los dos lugares (un solo flujo que se divide por <code>etapa</code>) o una por página. Cada aviso sale <b>una sola vez</b> por persona. Se mandan como formulario (<code>application/x-www-form-urlencoded</code>).</p>
+
+<h2>2. Datos que llegan</h2>
+<h3>etapa = inicio <span class="gris">(completó nombre y WhatsApp, todavía no terminó)</span></h3>
+<p><code>nombre_completo</code>, <code>telefono</code> (formato +54911…), <code>clase</code>, <code>fecha</code> y las UTM si vienen.</p>
+<h3>etapa = registro <span class="gris">(registro completo)</span></h3>
+<table>
+  <tr><th>Campo</th><th>Ejemplo</th></tr>
+  <tr><td><code>nombre_completo</code> · <code>nombre</code> · <code>apellido</code></td><td>Juan Pérez · Juan · Pérez</td></tr>
+  <tr><td><code>email</code></td><td>juan@empresa.com</td></tr>
+  <tr><td><code>telefono</code> · <code>pais</code></td><td>+5491123456789 · +54</td></tr>
+  <tr><td><code>facturacion</code></td><td><code>menos-10k</code> · <code>10k-30k</code> · <code>30k-50k</code> · <code>mas-50k</code></td></tr>
+  <tr><td><code>facturacion_texto</code></td><td>Entre USD 30.000 y 50.000</td></tr>
+  <tr><td><code>calificado</code></td><td><code>si</code> / <code>no</code></td></tr>
+  <tr><td><code>event_id</code></td><td>clase2027_mxzo… (mismo ID que el píxel)</td></tr>
+  <tr><td><code>clase</code> · <code>fecha</code> · <code>pagina</code></td><td>nombre de la clase · fecha ISO · URL</td></tr>
+  <tr><td><code>utm_source</code> · <code>utm_medium</code> · <code>utm_campaign</code> · <code>utm_content</code> · <code>utm_term</code> · <code>fbclid</code></td><td>solo si vienen en el link del anuncio</td></tr>
+</table>
+<h3>etapa = comunidad / agendo <span class="gris">(página de gracias)</span></h3>
+<p><code>email</code>, <code>telefono</code>, <code>event_id</code>, <code>calificado</code>, <code>clase</code>, <code>fecha</code>. Con el email o el teléfono se encuentra el contacto que ya entró por el registro.</p>
+
+<h2>3. Qué crear en GoHighLevel</h2>
+<h3>Campos personalizados del contacto</h3>
+<ul>
+  <li><b>Facturación mensual (USD)</b> ← <code>facturacion_texto</code></li>
+  <li><b>Calificado clase 2027</b> ← <code>calificado</code></li>
+  <li><b>Setter clase 2027</b> ← el setter que le toca (igual que «Setter webinar»)</li>
+  <li>Opcional: <b>UTM campaña</b> / <b>UTM anuncio</b> ← <code>utm_campaign</code> / <code>utm_content</code></li>
+</ul>
+<h3>Etiquetas</h3>
+<p>
+  <span class="tag">clase 2027 - inicio</span>
+  <span class="tag">clase 2027 - registrado</span>
+  <span class="tag">clase 2027 - calificado</span>
+  <span class="tag">clase 2027 - no calificado</span>
+  <span class="tag">clase 2027 - tocó comunidad</span>
+  <span class="tag">clase 2027 - agendó</span>
+  <span class="tag">clase 2027 - en la comunidad</span>
+</p>
+
+<h2>4. Flujos (workflows)</h2>
+
+<div class="card">
+  <h3><span class="paso">1</span>Registro y reparto a setters</h3>
+  <p><b>Disparador:</b> webhook entrante con <code>etapa = registro</code>.</p>
+  <ol>
+    <li>Crear o actualizar el contacto (buscar por email y teléfono).</li>
+    <li>Cargar los campos y poner <span class="tag">clase 2027 - registrado</span>.</li>
+    <li>Si <code>calificado = si</code> → <span class="tag">clase 2027 - calificado</span> y turno rotativo entre <b>Nahuel Iasci, Carol Garay e Ignacio Irusta</b>.</li>
+    <li>Si <code>calificado = no</code> → <span class="tag">clase 2027 - no calificado</span> y turno rotativo entre <b>Tomás Mórtola y María Eugenia Soliz</b>.</li>
+    <li>Para cada setter: asignarlo como seguidor, completar «Setter clase 2027» y avisarle (igual que hoy en el Discord).</li>
+  </ol>
+  <p class="gris">Modelo: el flujo «Webinar 26/11 | Asignación calificados» (turno 1–6 → seguidor + aviso + campo «Setter webinar»). Se puede duplicar y ajustar.</p>
+</div>
+
+<div class="card">
+  <h3><span class="paso">2</span>Registro a medias (abandono)</h3>
+  <p><b>Disparador:</b> webhook con <code>etapa = inicio</code> → <span class="tag">clase 2027 - inicio</span>.</p>
+  <ol>
+    <li>Esperar <b>20 minutos</b>.</li>
+    <li>Si ya tiene <span class="tag">clase 2027 - registrado</span> → terminar.</li>
+    <li>Si no → mandar el WhatsApp «Registro a medias» (abajo).</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3><span class="paso">3</span>Comunidad y agenda</h3>
+  <p><b>Disparador:</b> webhook de la página de gracias.</p>
+  <ul>
+    <li><code>etapa = comunidad</code> → <span class="tag">clase 2027 - tocó comunidad</span></li>
+    <li><code>etapa = agendo</code> → <span class="tag">clase 2027 - agendó</span></li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3><span class="paso">4</span>Recordatorio a los que no entraron a la comunidad</h3>
+  <p><b>Disparador:</b> <span class="tag">clase 2027 - registrado</span>.</p>
+  <ol>
+    <li>Esperar <b>30 minutos</b>.</li>
+    <li>Si tiene <span class="tag">clase 2027 - tocó comunidad</span> → terminar.</li>
+    <li>Si no → mandar el WhatsApp «Falta la comunidad».</li>
+    <li>Si es calificado → además, tarea para su setter: «No entró a la comunidad: escribile».</li>
+  </ol>
+  <p class="gris">Que los mensajes automáticos no salgan de noche: si cae entre las 22 y las 9, esperar a las 9.</p>
+</div>
+
+<div class="card">
+  <h3><span class="paso">5</span>Cruce con los miembros de la comunidad</h3>
+  <p>La página sabe quién <b>tocó</b> el botón, pero no quién <b>entró</b> al grupo: eso solo lo sabe WhatsApp.
+  El <b>sábado 26 y el lunes 28 a las 9</b> se exporta la lista de miembros de la comunidad y se cruza con los teléfonos registrados:</p>
+  <ul>
+    <li>Los que están → <span class="tag">clase 2027 - en la comunidad</span>.</li>
+    <li>Los que tocaron el botón pero no están → WhatsApp «Segundo aviso».</li>
+  </ul>
+  <p class="gris">Si no hay forma de exportar la lista desde GoHighLevel, Walter la saca de WhatsApp y Claude hace el cruce.</p>
+</div>
+
+<h2>5. Mensajes sugeridos</h2>
+<p class="gris">Borradores: Walter los aprueba antes de activarlos. <code>{{nombre}}</code> es el primer nombre del contacto.</p>
+<h3>Registro a medias</h3>
+<div class="msg">Hola {{nombre}}, quedó a medias tu registro para la clase del lunes 28 a las 19 hs: «Profesionalizá las finanzas de tu empresa para el 2027».
+Terminalo acá en un minuto: [link de la landing]</div>
+<h3>Falta la comunidad</h3>
+<div class="msg">Hola {{nombre}}, ya tenés tu lugar para la clase del lunes 28 a las 19 hs. 🙌
+Te falta un paso: entrar a la comunidad. El link para conectarte se comparte solo ahí:
+https://chat.whatsapp.com/K5FXrjkCsDCLFI1QbpVNYj</div>
+<h3>Segundo aviso</h3>
+<div class="msg">{{nombre}}, todavía no te vemos en la comunidad de la clase del lunes. Si no entrás, te perdés el link para conectarte.
+Entrá acá: https://chat.whatsapp.com/K5FXrjkCsDCLFI1QbpVNYj</div>
+
+<h2>6. Para confirmar con Walter antes de activar</h2>
+<div class="card aviso">
+  <ul>
+    <li><b>Corte de calificado:</b> hoy la landing toma como calificado a partir de <b>USD 10.000</b> por mes. Si va a partir de 30.000, se cambia una línea en la landing (lista <code>RANGOS</code>).</li>
+    <li><b>Reparto:</b> calificados → Nahuel Iasci, Carol Garay, Ignacio Irusta; no calificados → Tomás Mórtola, María Eugenia Soliz.</li>
+    <li><b>Desde qué número</b> salen los WhatsApp automáticos de GoHighLevel.</li>
+    <li><b>Textos</b> de los mensajes.</li>
+  </ul>
+</div>
+
+<h2>7. Cómo probar</h2>
+<div class="card ok">
+  <ol>
+    <li>Pegar las URLs en las dos páginas y publicarlas.</li>
+    <li>Registrarse con un dato de prueba y facturación alta → ver el contacto en GoHighLevel con sus campos, etiquetas y setter asignado.</li>
+    <li>Repetir con facturación baja → setter del grupo de no calificados.</li>
+    <li>En la página de gracias tocar «Entrar a la comunidad» y «Agregar a Google Calendar» → ver las etiquetas nuevas.</li>
+    <li>Hacer un registro sin tocar la comunidad → a los 30 minutos tiene que llegar el WhatsApp.</li>
+    <li>Borrar los contactos de prueba.</li>
+  </ol>
+</div>
+
+</div>
+</body>
+</html>

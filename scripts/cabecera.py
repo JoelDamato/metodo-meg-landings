@@ -29,6 +29,10 @@ OG = {
                      "Revisá tus precios, costos y márgenes con el Método Acelerador de Ganancias.", "rentabilidad"),
     "reservas": ("Agendá tu llamada de diagnóstico",
                  "Elegí día y horario para tu llamada con el equipo de Matías Randazzo.", "reservas"),
+    "clase": ("Clase en vivo y gratis: profesionalizá las finanzas de tu empresa para el 2027",
+              "Lunes 28/12, 19 hs (ARG). Planificación económica financiera 2027 con Matías Randazzo.", "finanzas"),
+    "gracias": ("Te falta un paso: entrá a la comunidad",
+                "Clase en vivo: planificación económica financiera 2027 con Matías Randazzo.", "finanzas"),
 }
 OG["index"] = OG["finanzas"]
 OG["reservas-bonificacion"] = OG["reservas"]
