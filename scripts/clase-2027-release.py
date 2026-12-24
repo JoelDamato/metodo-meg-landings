@@ -15,7 +15,7 @@ SRC = ROOT / "maquetas/clase-2027"
 OUT = ROOT / "dist"
 # Los archivos (ty_guia.mp4, portadas, logos) viven versionados en dist/clase_2027/.
 assert (OUT / "clase_2027/ty_guia.mp4").exists(), "falta dist/clase_2027/"
-WEBHOOK = "https://services.leadconnectorhq.com/hooks/WU2z8kl23Dr3IyBW1hv5/webhook-trigger/HRXaLqFQSoJBP2JGd1mB"
+WEBHOOK = "https://services.leadconnectorhq.com/hooks/WU2z8kl23Dr3IyBW1hv5/webhook-trigger/Pwf8qMDVGt3CVGbgKIbk"
 MARCA = '<!-- id="meg-meta-pixel": el píxel lo inicia el script de la página -->'
 for src, dst in [("Clase_2027_registro.html", "clase-2027.html"), ("Clase_2027_gracias.html", "clase-2027-gracias.html")]:
     s = (SRC / src).read_text()
