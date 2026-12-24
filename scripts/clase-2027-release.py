@@ -15,11 +15,15 @@ SRC = ROOT / "maquetas/clase-2027"
 OUT = ROOT / "dist"
 # Los archivos (ty_guia.mp4, portadas, logos) viven versionados en dist/clase_2027/.
 assert (OUT / "clase_2027/ty_guia.mp4").exists(), "falta dist/clase_2027/"
+WEBHOOK = "https://services.leadconnectorhq.com/hooks/WU2z8kl23Dr3IyBW1hv5/webhook-trigger/HRXaLqFQSoJBP2JGd1mB"
 MARCA = '<!-- id="meg-meta-pixel": el píxel lo inicia el script de la página -->'
 for src, dst in [("Clase_2027_registro.html", "clase-2027.html"), ("Clase_2027_gracias.html", "clase-2027-gracias.html")]:
     s = (SRC / src).read_text()
     s = s.replace('"clase_2027/', '"/clase_2027/')
     s = s.replace('THANKS_URL: "Clase_2027_gracias.html"', 'THANKS_URL: "/clases/planificacion2027/gracias"')
+    # Webhook entrante del flujo de GHL «Clase 2027 | Registro, reparto a setters y Discord» (a4e8340a, MODO REAL).
+    s = s.replace('WEBHOOK_URL: ""', 'WEBHOOK_URL: "' + WEBHOOK + '"')
+    s = s.replace('WEBHOOK_COMUNIDAD_URL: ""', 'WEBHOOK_COMUNIDAD_URL: "' + WEBHOOK + '"')
     # v0_mati.mp4 es sólo para ver la maqueta en la compu: en el sitio va VTurb y el archivo no se sube.
     s = s.replace(' src="/clase_2027/v0_mati.mp4"', '')
     if MARCA not in s:
