@@ -1,0 +1,114 @@
+CLASE EN VIVO 2027 — LANDING DE REGISTRO + PÁGINA DE GRACIAS
+Pedido de Walter, 23 de diciembre de 2026. Versión aprobada.
+Clase: «Profesionalizá las finanzas de tu empresa para el 2027» · lunes 28/12/2026, 19 hs (ARG).
+
+Abrí Clase_2027_registro.html en Chrome. Para verla como celular: Cmd+Option+I y después Cmd+Shift+M.
+Al completar el formulario pasa sola a Clase_2027_gracias.html (también se puede abrir directo).
+Es una maqueta para ver, no para subir tal cual: sumale Clarity y el píxel como en las páginas de hoy.
+En la compu (archivo local) abajo a la izquierda aparece un panel «Eventos del píxel»: muestra qué
+evento se dispararía y NO manda nada. En el dominio real ese panel no aparece y el píxel sí se envía.
+
+ARCHIVOS
+  Clase_2027_registro.html   -> landing de registro.
+  Clase_2027_gracias.html    -> página de gracias.
+  GoHighLevel_clase_2027.html -> cómo conectar las dos páginas a GoHighLevel (webhooks, reparto y mensajes).
+  clase_2027/                -> videos, portadas y logos de los casos. Va al lado de los dos HTML.
+     v0_mati.mp4 / v0_poster.jpg       copia del video de Mati (solo para ver la maqueta; en el sitio va VTurb).
+     ty_guia.mp4 / ty_guia_poster.jpg  video guía de la página de gracias (5,4 MB). Este SÍ se sube.
+     logos/                            logos de «Lo que dicen los dueños».
+
+======================================================================
+1) LANDING DE REGISTRO
+======================================================================
+a) Arriba, igual que /finanzas: barra flotante con «Matías Randazzo» y el botón «Quiero reservar mi lugar»,
+   bloque claro con el título «Profesionalizá las finanzas de tu empresa para el 2027» («para el 2027» en verde)
+   y banda azul con el aviso rojo «Atención: mirá el video antes de avanzar» y el video de Mati.
+b) Video de Mati en VTurb, carpeta «Lanzamiento clase»:
+     cuenta f2731136-98ca-448a-966f-e779f8cf0481 · player 6b2b46344f88ebccbde2c15b
+   Smart Autoplay ya configurado: fondo #136FF2 al 75 %, texto «Escuchá lo que dice Mati».
+   Solo reproduce en *.matirandazzook.com: si la página va en otro dominio, agregalo en los dominios
+   permitidos de VTurb. En celular el video ocupa todo el ancho y se recorta a 4:5.
+   Cuando Mati dice «hacé clic acá abajo» (segundo 40,9) aparece el botón «Completar mis datos»
+   sobre la parte de abajo del video.
+   Al primer toque en el video («Escuchá lo que dice Mati») la página se desliza sola y deja el video
+   entero y centrado debajo de la barra de arriba.
+c) Botón flotante de abajo (celular): «Quiero profesionalizar mi 2027» con flecha. Todo el botón se toca.
+   Se esconde mientras se ve el video. La flecha apunta al formulario (↓ antes de llegar, ↑ después).
+d) Formulario en dos pasos:
+     Paso 1: Nombre y apellido + WhatsApp (selector de país, +54 por defecto, sin 0 ni 15).
+     Paso 2: Email + facturación mensual en USD:
+       Menos de USD 10.000         -> no calificado
+       Entre USD 10.000 y 30.000   -> calificado
+       Entre USD 30.000 y 50.000   -> calificado
+       Más de USD 50.000           -> calificado
+     (El corte de calificado está en la lista RANGOS del script, q:true / q:false. Walter puede
+      pedir subirlo a 30.000: es cambiar q:true por q:false en «Entre USD 10.000 y 30.000».)
+   Errores en rojo debajo de cada campo; el botón se pone verde y late cuando está todo completo.
+   Al enviar pasa enseguida a la página de gracias (no espera respuesta del servidor).
+e) «Casos de éxito» ahora se llama «Lo que dicen los dueños»: carrusel con logos reales.
+
+======================================================================
+2) PÁGINA DE GRACIAS
+======================================================================
+a) Arriba: barra flotante con «Entrar a la comunidad», «✓ Ya tenés tu lugar» y el título
+   «Te falta un paso: entrá a la comunidad». Debajo, aviso rojo «No cierres esta página».
+b) Video guía (clase_2027/ty_guia.mp4, 38 s, 9:16, voz de ElevenLabs): un solo video que explica
+   comunidad -> agendar -> tener 3 datos -> herramientas. Arranca solo sin sonido con el cartel
+   «Escuchá cómo sigue». Al tocarlo vuelve al principio con sonido y la página se desliza sola
+   para dejar el video entero y centrado. En celular va a todo el ancho, recortado a 4:5.
+   Se puede servir el mp4 tal cual o subirlo a VTurb; si va a VTurb, pasale el ID a Walter.
+c) Un solo botón verde grande «Entrar a la comunidad». Todos los botones de comunidad (barra de arriba,
+   botón grande, botón final y ventana de herramientas) van al link de la comunidad de WhatsApp de la clase.
+     https://chat.whatsapp.com/K5FXrjkCsDCLFI1QbpVNYj
+   Está en CONFIG.WHATSAPP_URL (es el único lugar; también va al detalle del evento de Google Calendar).
+d) «Agregar a Google Calendar» + «Descargá el evento» (.ics para iPhone/Outlook) con la clase
+   del lunes 28/12 de 19 a 21 hs (ARG). Se arman solos desde CONFIG.CLASE y CONFIG.FIN.
+e) Herramientas: en celular van en carrusel con flechas y puntitos, avanza solo cada 6,5 s
+   y se frena si la persona lo toca. En compu se ven las 3 en fila.
+     App de rentabilidad                  -> sin link todavía («Te llega por la comunidad»)
+     Calculadora de punto de equilibrio  -> https://matiasrandazzoequilibrio.netlify.app
+     Flujo de caja                        -> sin link todavía («Te llega por la comunidad»)
+   Los links se cargan en la lista HERRAMIENTAS del script (campo link).
+f) Al tocar «Abrir herramienta» sale una ventana en el medio de la pantalla:
+     «¿Ya te sumaste a la comunidad?»
+       [Todavía no, ya me sumo]               -> va a la comunidad
+       [Sí, ya me sumé · abrir herramienta]   -> abre la herramienta
+   Después del «Sí» las herramientas abren directo (queda guardado en ese navegador).
+   No verifica si de verdad entró: es para empujar a que se sume.
+g) Pregunta frecuente «Toqué el botón y no pasó nada»: es el ÚNICO lugar con el link de «Mi asesor»:
+     https://desafioemprendedor.matirandazzook.com/mi-asesor
+h) Cuenta regresiva a la clase y botón final «Entrar a la comunidad».
+
+======================================================================
+3) DATOS Y PÍXEL
+======================================================================
+Píxel: 871683891257529 («Pixel MatiasRandazzo 2024»). Embudo:
+  Registro:  PageView -> VerVideoMati (custom) -> InitiateCheckout (completa el paso 1)
+  Gracias:   CompleteRegistration {facturacion, calificado: si/no} al cargar la página
+             -> Subscribe (toca «Entrar a la comunidad»)
+             -> Lead (lo mismo, solo si es calificado)
+             -> Schedule (agrega a Google Calendar o descarga el evento)
+             -> SubmitApplication (calificado + comunidad + agendó)
+  Cada evento sale una sola vez por registro, con event_id para no duplicar (si recarga la página
+  de gracias no se repiten).
+  CompleteRegistration se dispara en la página de gracias y no al tocar el botón: el salto entre
+  páginas es inmediato y el evento se podía perder. Probado: sale una sola vez y con los datos.
+  Coincidencia avanzada: en la página de gracias el píxel se inicia con el email y el teléfono del
+  registro (em, ph, country=ar). Meta los cifra solo; mejora la atribución de los eventos.
+  La página de gracias saca los datos del registro de sessionStorage («meg_clase»), así que tiene
+  que abrirse en la misma pestaña que el registro (ya lo hace así).
+
+Webhook (CONFIG.WEBHOOK_URL en el registro): HOY ESTÁ VACÍO, no se manda nada a ningún lado.
+Falta conectarlo a GoHighLevel; Walter lo define después. Manda dos POST (form-urlencoded):
+  etapa=inicio   -> nombre_completo, telefono, clase, fecha (al completar el paso 1: sirve para recuperar)
+  etapa=registro -> nombre_completo, nombre, apellido, email, telefono (+54…), pais, facturacion,
+                    facturacion_texto, calificado (si/no), clase, event_id, fecha, pagina
+                    + utm_source, utm_medium, utm_campaign, utm_content, utm_term, fbclid si vienen.
+
+======================================================================
+4) PENDIENTES (NO LOS RESUELVE ESTA ENTREGA)
+======================================================================
+  - Webhook a GoHighLevel y reparto a setters: todo el detalle en GoHighLevel_clase_2027.html.
+  - Links de App de rentabilidad y Flujo de caja.
+  - Dominio final: THANKS_URL apunta a «Clase_2027_gracias.html»; si cambia la ruta, cambiala ahí.
+  - Revisar en el dominio real que el video de VTurb se vea recortado bien y con su cartel.

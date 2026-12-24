@@ -29,11 +29,16 @@ OG = {
                      "Revisá tus precios, costos y márgenes con el Método Acelerador de Ganancias.", "rentabilidad"),
     "reservas": ("Agendá tu llamada de diagnóstico",
                  "Elegí día y horario para tu llamada con el equipo de Matías Randazzo.", "reservas"),
+    "clase-2027": ("Clase en vivo y gratis: profesionalizá las finanzas de tu empresa para el 2027",
+              "Lunes 28/12, 19 hs (ARG). Planificación económica financiera 2027 con Matías Randazzo.", "finanzas"),
+    "clase-2027-gracias": ("Te falta un paso: entrá a la comunidad",
+                "Clase en vivo: planificación económica financiera 2027 con Matías Randazzo.", "finanzas"),
 }
 OG["index"] = OG["finanzas"]
 OG["reservas-bonificacion"] = OG["reservas"]
 OG["metodomeg"] = OG["metodo"]
-RUTA = {"index": "/", "gracias-general": "/gracias/general"}
+RUTA = {"index": "/", "gracias-general": "/gracias/general",
+        "clase-2027": "/clases/planificacion2027", "clase-2027-gracias": "/clases/planificacion2027/gracias"}
 
 def bloque(pagina: str, titulo_html: str) -> str:
     t, d, img = OG.get(pagina, (titulo_html, "Método Acelerador de Ganancias de Matías Randazzo.", "metodo"))
