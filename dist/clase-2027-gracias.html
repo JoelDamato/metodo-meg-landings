@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><!-- id="meg-meta-pixel": el píxel lo inicia el script de la página -->
+<head><!-- id="meg-meta-pixel": el píxel lo inicia el script de la página --><link rel="preload" as="image" href="/clase_2027/logos/noly_argentina.png"><link rel="preload" as="image" href="/clase_2027/logos/romipack.png"><link rel="preload" as="image" href="/clase_2027/logos/franquicia_de_mi_gusto.png"><link rel="preload" as="image" href="/clase_2027/logos/vm_global_store.png"><link rel="preload" as="image" href="/clase_2027/logos/rudolf.png"><link rel="preload" as="image" href="/clase_2027/logos/climatizaci_n_hd.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Te falta un paso: entrá a la comunidad de WhatsApp</title><!--cabecera--><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#1d2d6b"><meta name="description" content="Clase en vivo: planificación económica financiera 2027 con Matías Randazzo."><meta property="og:type" content="website"><meta property="og:locale" content="es_AR"><meta property="og:site_name" content="Matías Randazzo"><meta property="og:title" content="Te falta un paso: entrá a la comunidad"><meta property="og:description" content="Clase en vivo: planificación económica financiera 2027 con Matías Randazzo."><meta property="og:url" content="https://metodo.matirandazzook.com/clases/planificacion2027/gracias"><meta property="og:image" content="https://metodo.matirandazzook.com/assets/og/finanzas.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Te falta un paso: entrá a la comunidad"><meta name="twitter:card" content="summary_large_image"><script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zpff4ur9ep");</script><!--/cabecera-->
@@ -133,7 +133,7 @@
 .bad .field-input,.bad .country-select{border-color:#e11d2e;background:#fff5f5;box-shadow:0 0 0 3px #e11d2e1f}
 .bad .opt span{border-color:#e11d2e;background:#fff5f5}
 #go.is-ready{background:linear-gradient(180deg,#34d673,#16a34a);box-shadow:inset 0 1px #ffffff59,0 10px 32px #22c55e8c;animation:latido 1.3s ease-in-out infinite}
-@keyframes latido{0%,100%{transform:scale(1);box-shadow:inset 0 1px #ffffff59,0 0 0 0 #22c55e99}50%{transform:scale(1.03);box-shadow:inset 0 1px #ffffff59,0 0 0 12px #22c55e00}}
+@keyframes latido{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
 @media (prefers-reduced-motion:reduce){#go.is-ready{animation:none}}
 .timeline__tag--gift{background:#22c55e26;color:#86efac}
 @media (min-width:768px){.sticky-cta{display:block}.sticky-cta .cta-button{max-width:26rem;margin:0 auto}.has-sticky .site-footer{padding-bottom:5.5rem}}
@@ -312,6 +312,10 @@ body:not(.ty-sub) .js-tool:before{content:"🔒";margin-right:.45rem}
 .caso .result-card__quote{margin:.7rem 0 1rem;font-size:.93rem;line-height:1.5}
 .caso{box-shadow:0 14px 34px -18px #0b122055}
 .caso .result-card__logo{width:3.25rem;height:3.25rem;flex:0 0 3.25rem;object-fit:cover;border-radius:50%;border:1px solid #e3e9f6;padding:0;background:#fff}
+/* Cinta: avanza sola y despacio (JS), se desliza con el dedo en los dos sentidos y vuelve a empezar sin corte */
+.cinta{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.cinta::-webkit-scrollbar{display:none}
+.cinta__track{animation:none!important}
 @media (prefers-reduced-motion:reduce){.cinta{overflow-x:auto}.cinta__track{animation:none}}
 .has-sticky .site-footer{padding-bottom:5.2rem!important;padding-top:calc(1rem + var(--sheet))!important}
 .dbg{bottom:5.2rem}
@@ -401,7 +405,39 @@ body:not(.ty-sub) .js-tool:before{content:"🔒";margin-right:.45rem}
   <div class="wrap">
     <div class="label-row"><span class="frame-label"><span class="frame-label__dot" aria-hidden="true"></span>Lo que dicen los dueños</span></div>
     <div class="section-head"><h2 class="section-title">Empresas que ya profesionalizaron sus números</h2></div>
-    <div class="cinta" aria-label="Lo que dicen los dueños"><div class="cinta__track" id="casos"></div></div>
+    <div class="cinta" aria-label="Lo que dicen los dueños"><div class="cinta__track" id="casos"></div></div><script>const LOGOS = "/clase_2027/logos/";
+const CASOS = [
+  {q:"Estamos muy agradecidos por el trabajo en costos que hicieron y por el aumento de rentabilidad que logramos.", e:"Noly Argentina", p:"", l:"noly_argentina.png"},
+  {q:"Hicieron un excelente trabajo en costos en todos nuestros productos que nos permitieron tomar acciones para llegar a nuevos clientes siendo rentables.", e:"Romipack", p:"Jesica Korn", l:"romipack.png"},
+  {q:"Ganamos mucha claridad a la hora de ver la rentabilidad por canal y también rentabilidad a nivel empresa.", e:"Franquicia de Mi gusto", p:"Matias Bruno", l:"franquicia_de_mi_gusto.png"},
+  {q:"Gracias al método pude identificar fugas y recuperé dinero que ni siquiera sabía que estaba perdiendo. Fue un antes y un después para la rentabilidad de la empresa.", e:"VM Global Store", p:"Marco Mariña", l:"vm_global_store.png"},
+  {q:"Con Matías trabajamos con los costos y precios, comisiones de pasarelas de pagos, y estados de resultados para saber realmente cuánta rentabilidad nos dejaba cada medio de cobro.", e:"Rudolf", p:"Tomás Ferrari", l:"rudolf.png"},
+  {q:"Éramos muy buenos evaluando lo que pasó, pero con lo que trabajamos con Matías ahora podemos proyectar a futuro. Esta nueva economía nos obliga a ser mejores empresarios y el MEG fue clave para la profesionalización de nuestras finanzas.", e:"Climatización HD", p:"Diego Hirschfeld", l:"climatizaci_n_hd.png"}
+];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const casoHTML = (c, dup) => `<figure class="result-card caso"${dup?' aria-hidden="true"':''}><div class="result-card__stars" aria-label="5 de 5 estrellas">★★★★★</div><blockquote class="result-card__quote">“${c.q}”</blockquote><figcaption class="result-card__brand"><img class="result-card__logo" src="${LOGOS+c.l}" alt="Logo de ${c.e}" width="52" height="52"><div><p class="result-card__name">${c.e}</p>${c.p?`<p class="result-card__handle">${c.p}</p>`:""}</div></figcaption></figure>`;
+/* Cinta de casos: se mueve sola y despacio; se frena al pasar el mouse o tocarla. Va dos veces para que no tenga corte. */
+$("#casos").innerHTML = CASOS.map(c=>casoHTML(c)).join("") + CASOS.map(c=>casoHTML(c,true)).join("");
+$("#casos").style.setProperty("--dur", (CASOS.length * 9) + "s");
+</script><script>
+(function(){const c=document.querySelector(".cinta");if(!c)return;
+const reducido=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const medio=()=>{const t=c.firstElementChild;return (t.scrollWidth+parseFloat(getComputedStyle(t).columnGap||16))/2};
+let pos=null,pausa=false,reanuda=null,ultimo=0;
+const arrancar=()=>{if(pos===null&&c.scrollWidth>c.clientWidth){c.scrollLeft=medio();pos=c.scrollLeft}};
+const envolver=()=>{const m=medio();if(c.scrollLeft>=m)c.scrollLeft-=m;else if(c.scrollLeft<=0)c.scrollLeft+=m};
+const frenar=()=>{pausa=true;clearTimeout(reanuda)};
+const soltar=()=>{clearTimeout(reanuda);reanuda=setTimeout(()=>{pos=c.scrollLeft;pausa=false},2500)};
+["pointerdown","touchstart","wheel","mouseenter"].forEach(e=>c.addEventListener(e,frenar,{passive:true}));
+["pointerup","touchend","touchcancel","mouseleave"].forEach(e=>c.addEventListener(e,soltar,{passive:true}));
+c.addEventListener("scroll",()=>{if(pos!==null)envolver();if(pausa)soltar()},{passive:true});
+const tick=t=>{const dt=Math.min(64,t-ultimo);ultimo=t;arrancar();
+ if(pos!==null&&!pausa&&!reducido){pos+=dt*0.016;const m=medio();if(pos>=m)pos-=m;c.scrollLeft=pos}
+ requestAnimationFrame(tick)};
+requestAnimationFrame(tick);
+})();
+</script>
   </div>
 </section>
 
@@ -531,21 +567,6 @@ const track = (ev, params = {}, eventID) => {
 track("PageView");
 
 
-const LOGOS = "/clase_2027/logos/";
-const CASOS = [
-  {q:"Estamos muy agradecidos por el trabajo en costos que hicieron y por el aumento de rentabilidad que logramos.", e:"Noly Argentina", p:"", l:"noly_argentina.png"},
-  {q:"Hicieron un excelente trabajo en costos en todos nuestros productos que nos permitieron tomar acciones para llegar a nuevos clientes siendo rentables.", e:"Romipack", p:"Jesica Korn", l:"romipack.png"},
-  {q:"Ganamos mucha claridad a la hora de ver la rentabilidad por canal y también rentabilidad a nivel empresa.", e:"Franquicia de Mi gusto", p:"Matias Bruno", l:"franquicia_de_mi_gusto.png"},
-  {q:"Gracias al método pude identificar fugas y recuperé dinero que ni siquiera sabía que estaba perdiendo. Fue un antes y un después para la rentabilidad de la empresa.", e:"VM Global Store", p:"Marco Mariña", l:"vm_global_store.png"},
-  {q:"Con Matías trabajamos con los costos y precios, comisiones de pasarelas de pagos, y estados de resultados para saber realmente cuánta rentabilidad nos dejaba cada medio de cobro.", e:"Rudolf", p:"Tomás Ferrari", l:"rudolf.png"},
-  {q:"Éramos muy buenos evaluando lo que pasó, pero con lo que trabajamos con Matías ahora podemos proyectar a futuro. Esta nueva economía nos obliga a ser mejores empresarios y el MEG fue clave para la profesionalización de nuestras finanzas.", e:"Climatización HD", p:"Diego Hirschfeld", l:"climatizaci_n_hd.png"}
-];
-const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const casoHTML = (c, dup) => `<figure class="result-card caso"${dup?' aria-hidden="true"':''}><div class="result-card__stars" aria-label="5 de 5 estrellas">★★★★★</div><blockquote class="result-card__quote">“${c.q}”</blockquote><figcaption class="result-card__brand"><img class="result-card__logo" src="${LOGOS+c.l}" alt="Logo de ${c.e}" width="52" height="52"><div><p class="result-card__name">${c.e}</p>${c.p?`<p class="result-card__handle">${c.p}</p>`:""}</div></figcaption></figure>`;
-/* Cinta de casos: se mueve sola y despacio; se frena al pasar el mouse o tocarla. Va dos veces para que no tenga corte. */
-$("#casos").innerHTML = CASOS.map(c=>casoHTML(c)).join("") + CASOS.map(c=>casoHTML(c,true)).join("");
-$("#casos").style.setProperty("--dur", (CASOS.length * 9) + "s");
 
 /* Fecha de la clase en texto, a partir de CONFIG.CLASE */
 const FECHA = (() => {
