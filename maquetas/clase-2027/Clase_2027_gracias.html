@@ -749,11 +749,11 @@ try { if (R) localStorage.setItem("meg_clase", JSON.stringify(R)); } catch(_) {}
    Subscribe         -> tocó «Entrar a la comunidad»
    Lead              -> entró a la comunidad y es calificado (cliente potencial / lead de calidad)
    Schedule          -> tocó «Agregar a Google Calendar» o «Descargá el evento»
-   SubmitApplication -> calificado + comunidad + agendó (el lead más caliente) */
+   SubmitApplication -> calificado + entró a la comunidad (no hace falta agendar) */
 const R0 = R || {eid: "sinreg_" + Date.now().toString(36)};
 const guardar = () => { if (R) try { const j = JSON.stringify(R); sessionStorage.setItem("meg_clase", j); localStorage.setItem("meg_clase", j); } catch(_) {} };
 const marca = (k, fn) => { if (R0[k]) return; R0[k] = 1; fn(); guardar(); };
-const aplicacion = () => { if (R0.q && R0.sub && R0.agd) marca("app", () => track("SubmitApplication", {content_name: CONFIG.TITULO, facturacion: R0.fact}, "app_" + R0.eid)); };
+const aplicacion = () => { if (R0.q && R0.sub) marca("app", () => track("SubmitApplication", {content_name: CONFIG.TITULO, facturacion: R0.fact}, "app_" + R0.eid)); };
 if (!R && DEBUG) track("(sin registro previo en esta pestaña: los eventos de calidad no se pueden calcular)");
 /* Registro completado: se dispara acá, ya con la página cargada, para que no se pierda en el salto.
    calificado=si/no viaja como dato: en Meta se arma la conversión «Lead de calidad» con eso. */
