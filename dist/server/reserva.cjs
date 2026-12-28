@@ -18,6 +18,9 @@ const AGENDAS={NI:{setter:'Nahuel Iasci',origen:'Postulación MEG - APSET',calen
 const AGENDASET_FIELD='yzoKPGQN6D6lCNmwDx91',ORIGEN_ACTUAL_FIELD='7hvQNlK6e3JGPiW1JaJ4';
 const agendasetOf=v=>{const k=String(v||'').trim().toUpperCase();return AGENDAS[k]?k:'';};
 const calendarOf=k=>AGENDAS[k]?AGENDAS[k].calendar():'';
+// SOL-261228-22 (Walter 28/12): link reutilizable de las clases, /postulacion-clase/<clase> (p. ej. planificacion-2027).
+// Es la misma /reservas; la clase (de la ruta, minúsculas, números y guiones) va como origen, URL de atribución y etiqueta.
+const claseOf=v=>{const c=String(v||'').trim().toLowerCase();return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(c)&&c.length<=60?c:'';};
 const contactIdOf=v=>/^[A-Za-z0-9]{15,30}$/.test(String(v||'').trim())?String(v).trim():'';
 const allowedPaths=['/','/finanzas','/costos','/rentabilidad','/metodo','/metodomeg','/seguidor'];
 const adFields={adname:'fbraf4GlIIY4qyaU3ulz',adset:'agLfNOcYOIHA3P9raIhT',campaign:'rywciNKckxiB9Sz2zuHm',h_ad_id:'8BMK5AwLnR2F6hzMf3eY',fbc_id:'QsiV01Qgfv26HZHDGkYq'};
@@ -64,7 +67,8 @@ function payload(b){
  for(const f of questions){if(!visible(f,answers))continue;const value=str(b[f.id]);if(!f.picklistOptions.includes(value))throw invalidField(f.id,'Elegí una opción válida.');answers[f.id]=value;customFields.push({id:f.id,field_value:f.type==='multiple_options'?[value]:value});}
  const {result,quality,motivo}=classify(answers);
  const landing=allowedPaths.includes(b.landing_path)?b.landing_path:'/';
- const url=new URL('https://metodo.matirandazzook.com'+landing);
+ const agendaset=agendasetOf(b.agendaset),clase=agendaset?'':claseOf(b.clase);
+ const url=new URL('https://metodo.matirandazzook.com'+(clase?'/postulacion-clase/'+clase:landing));
  for(const k of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','fbclid','gclid','wbraid','gbraid','adname','adset','campaign','h_ad_id','fbc_id']){const v=str(b[k]);if(v)url.searchParams.set(k,v);}
  for(const [k,id] of Object.entries(utmFields))customFields.push({id,field_value:str(b[k])});
  // SOL-261206-03: datos del anuncio (adname, adset, campaign, h_ad_id, fbc_id). Sólo si vienen: sin anuncio no se pisa lo que ya tiene el contacto; con anuncio se actualizan aunque ya existiera.
@@ -75,10 +79,9 @@ function payload(b){
  if(str(b.ig,120))customFields.push({id:'8YWCEVO8NMJdXay7OaYa',field_value:str(b.ig,120).replace(/^@+/,'').toLowerCase()});
  // SOL-261204-37: el aviso al closer («Origen: …») sale de «Origen actual»; desde acá dice de qué embudo vino el lead.
  // Agenda de un setter (agendaset): el origen es el de su lista cerrada (no el que mande la URL) y se guarda quién es el setter.
- const agendaset=agendasetOf(b.agendaset);
  if(agendaset)customFields.push({id:AGENDASET_FIELD,field_value:agendaset});
- customFields.push({id:ORIGEN_ACTUAL_FIELD,field_value:agendaset?AGENDAS[agendaset].origen:'Reservas · '+landing});
- return {agendaset,contactHint:contactIdOf(b.contact_id),result,quality,motivo,rubro:answers[MODEL],tags:motivo?['reservas-no-aplica-'+motivo]:[],data:{locationId:LOCATION,firstName,lastName:rest.join(' '),name,email,phone:'+'+phone,customFields,lastAttributionSource:{url:url.href,utmSource:str(b.utm_source)||'direct',utmMedium:str(b.utm_medium)||'none',campaign:str(b.utm_campaign),utmContent:str(b.utm_content),utmTerm:str(b.utm_term),fbclid:str(b.fbclid),gclid:str(b.gclid)}}};
+ customFields.push({id:ORIGEN_ACTUAL_FIELD,field_value:agendaset?AGENDAS[agendaset].origen:clase?'Postulacion Meg - Clase '+clase:'Reservas · '+landing});
+ return {agendaset,contactHint:contactIdOf(b.contact_id),result,quality,motivo,rubro:answers[MODEL],tags:[...(motivo?['reservas-no-aplica-'+motivo]:[]),...(clase?['postulacion clase - '+clase.replace(/-/g,' ')]:[])],data:{locationId:LOCATION,firstName,lastName:rest.join(' '),name,email,phone:'+'+phone,customFields,lastAttributionSource:{url:url.href,utmSource:str(b.utm_source)||'direct',utmMedium:str(b.utm_medium)||'none',campaign:str(b.utm_campaign),utmContent:str(b.utm_content),utmTerm:str(b.utm_term),fbclid:str(b.fbclid),gclid:str(b.gclid)}}};
 }
 
 // Comprobante firmado: el navegador no puede reservar para otro contacto ni saltear el formulario.
@@ -91,4 +94,4 @@ function verify(receipt,key,maxAge=7200000){
 }
 function validTimezone(tz){try{new Intl.DateTimeFormat('es',{timeZone:tz});return tz;}catch{return 'America/Argentina/Buenos_Aires';}}
 
-module.exports={payload,classify,sign,verify,validTimezone,LOCATION,MODEL,CALENDARS,agendaFor,AGENDAS,agendasetOf,calendarOf};
+module.exports={claseOf,payload,classify,sign,verify,validTimezone,LOCATION,MODEL,CALENDARS,agendaFor,AGENDAS,agendasetOf,calendarOf};

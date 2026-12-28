@@ -37,6 +37,9 @@
  const lp=new URLSearchParams(location.search).get('landing_path');
  const setHidden=(n,v)=>{let i=f.querySelector('input[name="'+n+'"]');if(!i){i=document.createElement('input');i.type='hidden';i.name=n;f.appendChild(i)}i.value=v};
  setHidden('landing_path',['/','/finanzas','/costos','/rentabilidad','/metodo','/metodomeg','/seguidor'].includes(lp)?lp:'/');
+ // SOL-261228-22 (Walter 28/12): /postulacion-clase/<clase> abre esta misma página; la clase va como origen y etiqueta (la valida el servidor).
+ const clase=(location.pathname.match(/^\/postulacion-clase\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/i)||[])[1];
+ if(clase)setHidden('clase',clase.toLowerCase());
  // SOL-261207-03: de la landing /seguidor llegan la palabra clave y el usuario de Instagram (ManyChat); sólo se guardan si vienen.
  for(const k of ['origen_actual','contact_id']){const v=qs.get(k);if(v)setHidden(k,v.slice(0,120))}
  if(/^[A-Z]{1,8}$/.test(AGS))setHidden('agendaset',AGS);
