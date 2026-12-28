@@ -9,7 +9,9 @@ const routing=require('../server/thank-you-routing.cjs');
 const graciasDe=r=>routing.resolve(r&&r.rubro)||'/gracias-por-agendar/general';
 const GHL='https://services.leadconnectorhq.com';
 const RECUPERO_TAG='reservas-inicio-sin-agenda';
-const origins=['https://metodo.matirandazzook.com','https://meg-landings-wally.vercel.app',...String(process.env.MEG_EXTRA_ORIGINS||'').split(',').filter(Boolean)];
+const origins=['https://metodo.matirandazzook.com','https://meg-landings-wally.vercel.app',...String(process.env.MEG_EXTRA_ORIGINS||'').split(',').filter(Boolean),
+ // Sólo en las previews de Vercel: su propia URL, para poder probar antes de publicar (igual que /api/reserva-bonificacion).
+ ...(process.env.VERCEL_ENV==='preview'?[process.env.VERCEL_URL,process.env.VERCEL_BRANCH_URL].filter(Boolean).map(u=>'https://'+u):[])];
 const key=()=>process.env.MEG_GHL_API_KEY;
 const ghl=(path,opt={})=>fetch(GHL+path,{...opt,headers:{Authorization:'Bearer '+key(),Version:opt.version||'2021-04-15','Content-Type':'application/json'},signal:AbortSignal.timeout(20000)});
 
