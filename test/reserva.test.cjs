@@ -24,7 +24,9 @@ test('regla de Walter: no aplica <10.000 USD, cuaderno o sólo Excel sin datos; 
  b.s1ftWyoSj9TTkKdJNNhF='Entre USD 3.500 y 4.500.';assert.equal(payload(b).quality,true);});
 test('rechaza opciones inventadas, sin teléfono o sin nombre',()=>{
  const b=input();b.a2H1LZ5GVQGhfqr34ZbI='mañana';assert.throws(()=>payload(b));
- const c=input();c.phone='12';assert.throws(()=>payload(c));const d=input();d.name='';assert.throws(()=>payload(d));});
+ const c=input();c.phone='12';assert.throws(()=>payload(c));const d=input();d.name='';assert.throws(()=>payload(d));
+ for(const n of ['0cAIVhkDH2P3Uqe9ipUXF0S1bFwvHPR26MWaMeEzINSvXBszkXsopFNypr4Ke-g_691Li3OV_iUF0th_5isk4NV-goBGAUVUbq9i1fSX3UUA_AmnpBPsoaGtOV2paTDr5ehu3bfCP1FOoQ-XoGMBpEiyBIa7zavZBVn9g1PfNfsuzsbyWtuhFoJmLeHyakFEDcT2x-DD','Juan '+'a'.repeat(30),'x '.repeat(40)]){const e=input();e.name=n;assert.throws(()=>payload(e));}
+ const ok=input();ok.name='María de los Ángeles Fernández-Gómez';assert.equal(payload(ok).data.firstName,'María');});
 test('comprobante firmado: no se puede falsificar ni usar vencido',()=>{
  const r=sign({id:'abc',at:Date.now()},'k');assert.equal(verify(r,'k').id,'abc');assert.equal(verify(r,'otra'),null);assert.equal(verify(r.replace(/^./,'x'),'k'),null);
  assert.equal(verify(sign({id:'a',at:Date.now()-3*3600000},'k'),'k'),null);});

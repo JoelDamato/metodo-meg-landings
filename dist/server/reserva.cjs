@@ -57,7 +57,7 @@ function payload(b){
  const phone=country+local;
  if(!/^\d{8,15}$/.test(phone))throw invalidField('phone','Ingresá tu WhatsApp completo, con el código de área.');
  const name=str(b.name,200).replace(/\s+/g,' ');
- if(name.length<2)throw invalidField('name','Ingresá tu nombre y apellido.');
+ if(name.length<2||name.length>60||name.split(' ').some(w=>w.length>25))throw invalidField('name','Ingresá tu nombre y apellido.'); // SOL-261228-03: un token de Meta de 200 caracteres entró como nombre
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw invalidField('email','Ingresá un correo electrónico válido.');
  const [firstName,...rest]=name.split(' ');
  const answers={},customFields=[];
