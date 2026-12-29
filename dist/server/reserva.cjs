@@ -21,6 +21,13 @@ const calendarOf=k=>AGENDAS[k]?AGENDAS[k].calendar():'';
 // SOL-261228-22 (Walter 28/12): link reutilizable de las clases, /postulacion-clase/<clase> (p. ej. planificacion-2027).
 // Es la misma /reservas; la clase (de la ruta, minúsculas, números y guiones) va como origen, URL de atribución y etiqueta.
 const claseOf=v=>{const c=String(v||'').trim().toLowerCase();return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(c)&&c.length<=60?c:'';};
+// SOL-261229-36 (Walter 29/12): cualquier nombre después de /reservas/ (p. ej. /reservas/pepito-juarez) es la misma /reservas
+// y ese nombre queda como origen del contacto. /reservas/formulario-meta es la versión corta para quien viene del formulario de Meta:
+// ya contestó sistema, Excel, facturación, urgencia y decisor (esas respuestas entran a GHL por el formulario y acá NO se escriben),
+// y si no manda nombre y correo el servidor busca su contacto por WhatsApp (etiqueta formulario-meta).
+const paginaOf=claseOf;
+const FORM_PAGINA='formulario-meta',FORM_ORIGEN='Postulación MEG - Formulario META',FORM_TAG='formulario-meta';
+const YA_RESPONDIDAS=['2sg2SekJNPo7FQMGrGJS','DKxaXQRPf3AdTwIqAXJl','PddCUxnULUR7V2KwinRk','a2H1LZ5GVQGhfqr34ZbI','8eyr5zRYlfYJY40pSqWx'];
 const contactIdOf=v=>/^[A-Za-z0-9]{15,30}$/.test(String(v||'').trim())?String(v).trim():'';
 const allowedPaths=['/','/finanzas','/costos','/rentabilidad','/metodo','/metodomeg','/seguidor'];
 const adFields={adname:'fbraf4GlIIY4qyaU3ulz',adset:'agLfNOcYOIHA3P9raIhT',campaign:'rywciNKckxiB9Sz2zuHm',h_ad_id:'8BMK5AwLnR2F6hzMf3eY',fbc_id:'QsiV01Qgfv26HZHDGkYq'};
@@ -52,6 +59,7 @@ function invalidField(campo,message){
 }
 function payload(b){
  if(!b||typeof b!=='object')throw Error('Datos inválidos.');
+ const pagina=paginaOf(b.origen_pagina),desdeForm=b.origen_form==='meta'&&pagina===FORM_PAGINA;
  const email=str(b.email,254).toLowerCase();
  const country=str(b.country,6).replace(/\D/g,'');let local=str(b.phone,30).replace(/\D/g,'').replace(/^0+/,'');
  // Celulares de Argentina: WhatsApp los necesita con 9 después del 54 (+54 9 351…); si lo pegan con 54 adelante, no se duplica.
@@ -60,15 +68,20 @@ function payload(b){
  const phone=country+local;
  if(!/^\d{8,15}$/.test(phone))throw invalidField('phone','Ingresá tu WhatsApp completo, con el código de área.');
  const name=str(b.name,200).replace(/\s+/g,' ');
+ // Del formulario de Meta sin nombre ni correo: se busca su contacto por WhatsApp (reserva-handler.cjs). Si manda alguno, se validan los dos como siempre.
+ const buscar=desdeForm&&!name&&!email;
+ if(!buscar){
  if(name.length<2)throw invalidField('name','Ingresá tu nombre y apellido.');
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw invalidField('email','Ingresá un correo electrónico válido.');
+ }
  const [firstName,...rest]=name.split(' ');
  const answers={},customFields=[];
- for(const f of questions){if(!visible(f,answers))continue;const value=str(b[f.id]);if(!f.picklistOptions.includes(value))throw invalidField(f.id,'Elegí una opción válida.');answers[f.id]=value;customFields.push({id:f.id,field_value:f.type==='multiple_options'?[value]:value});}
- const {result,quality,motivo}=classify(answers);
+ for(const f of questions){if(desdeForm&&YA_RESPONDIDAS.includes(f.id))continue;if(!visible(f,answers))continue;const value=str(b[f.id]);if(!f.picklistOptions.includes(value))throw invalidField(f.id,'Elegí una opción válida.');answers[f.id]=value;customFields.push({id:f.id,field_value:f.type==='multiple_options'?[value]:value});}
+ // Del formulario: para el calendario se toma que tiene sistema y factura más de 10.000 USD (Walter); el capital se evalúa como hoy.
+ const {result,quality,motivo}=classify(desdeForm?{...answers,[SYSTEM]:opts(SYSTEM)[0],[REVENUE]:opts(REVENUE)[0]}:answers);
  const landing=allowedPaths.includes(b.landing_path)?b.landing_path:'/';
  const agendaset=agendasetOf(b.agendaset),clase=agendaset?'':claseOf(b.clase);
- const url=new URL('https://metodo.matirandazzook.com'+(clase?'/postulacion-clase/'+clase:landing));
+ const url=new URL('https://metodo.matirandazzook.com'+(clase?'/postulacion-clase/'+clase:pagina?'/reservas/'+pagina:landing));
  for(const k of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','fbclid','gclid','wbraid','gbraid','adname','adset','campaign','h_ad_id','fbc_id']){const v=str(b[k]);if(v)url.searchParams.set(k,v);}
  for(const [k,id] of Object.entries(utmFields))customFields.push({id,field_value:str(b[k])});
  // SOL-261206-03: datos del anuncio (adname, adset, campaign, h_ad_id, fbc_id). Sólo si vienen: sin anuncio no se pisa lo que ya tiene el contacto; con anuncio se actualizan aunque ya existiera.
@@ -80,8 +93,10 @@ function payload(b){
  // SOL-261204-37: el aviso al closer («Origen: …») sale de «Origen actual»; desde acá dice de qué embudo vino el lead.
  // Agenda de un setter (agendaset): el origen es el de su lista cerrada (no el que mande la URL) y se guarda quién es el setter.
  if(agendaset)customFields.push({id:AGENDASET_FIELD,field_value:agendaset});
- customFields.push({id:ORIGEN_ACTUAL_FIELD,field_value:agendaset?AGENDAS[agendaset].origen:clase?'Postulacion Meg - Clase '+clase:'Reservas · '+landing});
- return {agendaset,contactHint:contactIdOf(b.contact_id),result,quality,motivo,rubro:answers[MODEL],tags:[...(motivo?['reservas-no-aplica-'+motivo]:[]),...(clase?['postulacion clase - '+clase.replace(/-/g,' ')]:[])],data:{locationId:LOCATION,firstName,lastName:rest.join(' '),name,email,phone:'+'+phone,customFields,lastAttributionSource:{url:url.href,utmSource:str(b.utm_source)||'direct',utmMedium:str(b.utm_medium)||'none',campaign:str(b.utm_campaign),utmContent:str(b.utm_content),utmTerm:str(b.utm_term),fbclid:str(b.fbclid),gclid:str(b.gclid)}}};
+ customFields.push({id:ORIGEN_ACTUAL_FIELD,field_value:agendaset?AGENDAS[agendaset].origen:clase?'Postulacion Meg - Clase '+clase:desdeForm?FORM_ORIGEN:pagina||'Reservas · '+landing});
+ // Variantes del WhatsApp para buscarlo en GHL: Meta puede pasar los celulares de Argentina con o sin el 9.
+ const phones=['+'+phone,...(country==='54'&&local.startsWith('9')?['+54'+local.slice(1)]:[])];
+ return {buscar,desdeForm,phones,pagina,agendaset,contactHint:contactIdOf(b.contact_id),result,quality,motivo,rubro:answers[MODEL],tags:[...(motivo?['reservas-no-aplica-'+motivo]:[]),...(clase?['postulacion clase - '+clase.replace(/-/g,' ')]:[])],data:{locationId:LOCATION,firstName,lastName:rest.join(' '),name,email,phone:'+'+phone,customFields,lastAttributionSource:{url:url.href,utmSource:str(b.utm_source)||'direct',utmMedium:str(b.utm_medium)||'none',campaign:str(b.utm_campaign),utmContent:str(b.utm_content),utmTerm:str(b.utm_term),fbclid:str(b.fbclid),gclid:str(b.gclid)}}};
 }
 
 // Comprobante firmado: el navegador no puede reservar para otro contacto ni saltear el formulario.
@@ -94,4 +109,4 @@ function verify(receipt,key,maxAge=7200000){
 }
 function validTimezone(tz){try{new Intl.DateTimeFormat('es',{timeZone:tz});return tz;}catch{return 'America/Argentina/Buenos_Aires';}}
 
-module.exports={claseOf,payload,classify,sign,verify,validTimezone,LOCATION,MODEL,CALENDARS,agendaFor,AGENDAS,agendasetOf,calendarOf};
+module.exports={claseOf,paginaOf,FORM_TAG,YA_RESPONDIDAS,payload,classify,sign,verify,validTimezone,LOCATION,MODEL,CALENDARS,agendaFor,AGENDAS,agendasetOf,calendarOf};

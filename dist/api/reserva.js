@@ -2,7 +2,7 @@
 //   POST {accion:'registro', …respuestas}  → guarda el contacto en GHL y devuelve un comprobante firmado
 //   GET  ?accion=horarios&desde=AAAA-MM-DD&tz=… → días y horarios libres del mes (en la hora del visitante)
 //   POST {accion:'reservar', comprobante, inicio, tz} → crea la cita para ese contacto
-const {payload,sign,verify,validTimezone,LOCATION,CALENDARS,agendaFor,AGENDAS,agendasetOf,calendarOf}=require('../server/reserva.cjs');
+const {payload,FORM_TAG,sign,verify,validTimezone,LOCATION,CALENDARS,agendaFor,AGENDAS,agendasetOf,calendarOf}=require('../server/reserva.cjs');
 const routing=require('../server/thank-you-routing.cjs');
 // Al confirmar la cita va a la thank you publicada que usa hoy el flujo actual (Walter 1/12 14:57, SOL-261201-06).
 // SOL-261203-60 (Walter 3/12): al confirmar va directo a la gracias del rubro (conversión trackeable), no a la genérica.
@@ -28,7 +28,30 @@ async function freeSlots(calendar,from,to,tz){
  return days;
 }
 
-async function registro(b,res){
+// SOL-261229-36: del formulario de Meta llega sólo el WhatsApp. Se busca su contacto en GHL (con la etiqueta formulario-meta)
+// y se reintenta unos segundos porque el contacto puede estar entrando. Nunca se devuelven sus datos a la página.
+// Límite por visitante (IP) para que no sirva para averiguar qué números tenemos: pasado el límite se contesta como «no está».
+const BUSQUEDAS=new Map(),MAX_BUSQUEDAS=5,VENTANA=15*60000;
+function puedeBuscar(req){
+ const ip=String(req.headers?.['x-forwarded-for']||req.socket?.remoteAddress||'').split(',')[0].trim()||'?',now=Date.now();
+ for(const [k,v] of BUSQUEDAS)if(now-v.desde>VENTANA)BUSQUEDAS.delete(k);
+ const v=BUSQUEDAS.get(ip)||{desde:now,n:0};v.n++;BUSQUEDAS.set(ip,v);return v.n<=MAX_BUSQUEDAS;
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function contactoDelForm(phones){
+ for(const espera of [0,2500,3500]){
+  if(espera)await sleep(espera);
+  for(const value of phones){
+   const r=await ghl('/contacts/search',{method:'POST',version:'2021-07-28',body:JSON.stringify({locationId:LOCATION,pageLimit:10,filters:[{field:'phone',operator:'eq',value}]})}).catch(()=>null);
+   if(!r||!r.ok){console.error('GHL contact search rejected',r&&r.status);continue;}
+   const c=((await r.json().catch(()=>({}))).contacts||[]).find(c=>(c.tags||[]).map(t=>String(t).toLowerCase()).includes(FORM_TAG));
+   if(c)return c;
+  }
+ }
+ return null;
+}
+
+async function registro(b,res,req={}){
  let p;
  try{
   p=payload(b);
@@ -40,7 +63,15 @@ async function registro(b,res){
  // se le cargan las respuestas del formulario y, si le faltan, email/teléfono/nombre (nunca se pisan los que tiene ni la asignación); no se crea un contacto nuevo.
  // Si el id no existe (o es de otra location) se cae al upsert por email/teléfono de siempre.
  let d=null;
- if(p.agendaset&&p.contactHint){
+ if(p.buscar){
+  const c=puedeBuscar(req)?await contactoDelForm(p.phones):null;
+  if(!c)return res.status(200).json({ok:false,falta_contacto:true});
+  // Sólo las respuestas nuevas, el origen y las UTM: nombre, correo y las preguntas que ya contestó en el formulario no se tocan.
+  const u=await ghl(`/contacts/${c.id}`,{method:'PUT',version:'2021-07-28',body:JSON.stringify({customFields:p.data.customFields})}).catch(()=>null);
+  if(!u||!u.ok){console.error('GHL contact update rejected',u&&u.status);return res.status(502).json({error:'No pudimos guardar tus datos. Intentá nuevamente.'});}
+  d={contact:{id:c.id}};
+ }
+ if(!d&&p.agendaset&&p.contactHint){
   const g=await ghl(`/contacts/${p.contactHint}`,{version:'2021-07-28'}).catch(()=>null);
   const gc=g&&g.ok?((await g.json().catch(()=>({}))).contact||null):null;
   if(gc&&gc.id===p.contactHint&&(!gc.locationId||gc.locationId===LOCATION)){
@@ -115,7 +146,7 @@ module.exports=async function(req,res){
   if(!origins.includes(req.headers.origin))return res.status(403).json({error:'Origen inválido.'});
   let b=req.body;try{if(typeof b==='string')b=JSON.parse(b);if(JSON.stringify(b).length>16000)throw Error();}catch{return res.status(400).json({error:'Datos inválidos.'});}
   if(b?.website)return res.status(400).json({error:'No se pudo enviar el formulario.'});
-  if(b?.accion==='registro')return await registro(b,res);
+  if(b?.accion==='registro')return await registro(b,res,req);
   if(b?.accion==='reservar')return await reservar(b,res);
   return res.status(400).json({error:'Acción inválida.'});
  }catch(e){console.error('reserva error',e?.message);return res.status(502).json({error:'Hubo un problema de conexión. Intentá nuevamente.'});}
