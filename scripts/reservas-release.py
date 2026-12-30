@@ -16,6 +16,8 @@ v=json.loads((out/'vercel.json').read_text());v.setdefault('rewrites',[])
 if not any(r.get('source')=='/reservas-1' for r in v['rewrites']):v['rewrites'].append({'source':'/reservas-1','destination':'/reservas'})
 # Link reutilizable de las clases (Walter 28/12, SOL-261228-22): /postulacion-clase/<clase> sirve /reservas; la clase la toma web/reservas.js de la ruta.
 if not any(r.get('source')=='/postulacion-clase/:clase' for r in v['rewrites']):v['rewrites'].append({'source':'/postulacion-clase/:clase','destination':'/reservas'})
+# SOL-261229-36 (Walter 29/12): cualquier nombre después de /reservas/ sirve la misma /reservas (p. ej. /reservas/formulario-meta, versión corta del formulario de Meta); el nombre queda como origen.
+if not any(r.get('source')=='/reservas/:pagina' for r in v['rewrites']):v['rewrites'].append({'source':'/reservas/:pagina','destination':'/reservas'})
 (out/'vercel.json').write_text(json.dumps(v))
 # /reservas-bonificacion (Walter 22/12): clon de /reservas con precarga por contact_id, etiqueta y origen propios. Mismo HTML, otro script y otra API.
 h=(out/'reservas.html').read_text();assert h.count('src="/reservas.js"')==1 and h.count('</head>')==1

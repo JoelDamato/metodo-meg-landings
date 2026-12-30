@@ -14,7 +14,12 @@
 
  // Preguntas: mismas opciones que los campos de GHL.
  const box=$('preguntas');
+ // Viene del formulario de Meta (/reservas/formulario-meta): ya respondió sistema, facturación y urgencia.
+ // Esas preguntas no se muestran ni se envían; las respuestas exactas entran a GHL por el formulario.
+ const DESDE_FORM=location.pathname.replace(/\/$/,'')==='/reservas/formulario-meta';
+ const YA_RESPONDIDAS=['2sg2SekJNPo7FQMGrGJS','DKxaXQRPf3AdTwIqAXJl','PddCUxnULUR7V2KwinRk','a2H1LZ5GVQGhfqr34ZbI','8eyr5zRYlfYJY40pSqWx'];
  for(const q of window.MEG_RESERVA_PREGUNTAS||[]){
+  if(DESDE_FORM&&YA_RESPONDIDAS.includes(q.id))continue;
   const d=document.createElement('div');d.className='fld';
   const l=document.createElement('label');l.htmlFor='q_'+q.id;l.textContent=q.label+' ';const rq=document.createElement('span');rq.className='rq';rq.textContent='*';l.appendChild(rq);
   const s=document.createElement('select');s.id='q_'+q.id;s.name=q.id;s.required=true;
@@ -45,6 +50,16 @@
  if(/^[A-Z]{1,8}$/.test(AGS))setHidden('agendaset',AGS);
  for(const k of ['kw','ig']){const v=new URLSearchParams(location.search).get(k);if(v)setHidden(k,v.slice(0,120))}
 
+ const PAGINA=(location.pathname.match(/^\/reservas\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/i)||[])[1];if(PAGINA)setHidden('origen_pagina',PAGINA.toLowerCase().slice(0,60));
+ if(DESDE_FORM){
+  setHidden('origen_form','meta');more.classList.add('open');
+  const av=document.createElement('p');av.className='legal';av.style.cssText='font-size:15px;margin:0 0 14px';av.textContent='Ya tenemos tus datos. Respondé estas dos preguntas y elegí tu horario.';f.prepend(av);
+  // Nombre y correo ya los dejó en el formulario: ocultos y deshabilitados (no se validan ni se envían).
+  for(const i of ['nom','mail']){$(i).disabled=true;$(i).closest('.fld').style.display='none'}
+  // Primero las dos preguntas; el WhatsApp va al final y sirve para unir la reserva con su contacto.
+  tel.closest('.fld').querySelector('label').firstChild.textContent='¿A qué WhatsApp te confirmamos? Usá el mismo del formulario. ';
+  for(const x of [tel,nom,$('mail')])box.appendChild(x.closest('.fld'));
+ }
  const open=()=>{if(nom.value.trim().length>=1)more.classList.add('open')};
  nom.addEventListener('input',open);tel.addEventListener('input',open);
  // Pixel (SOL-261124-24, Walter 1/12): InicioRegistro una sola vez, cuando empieza a completar el formulario.
@@ -193,7 +208,13 @@
    const body=Object.fromEntries(new FormData(f));body.accion='registro';
    if(cc.value==='54')body.phone=argentinaLocal(tel.value);
    const r=await fetch('/api/reserva',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-   const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok){showRegistrationError(d);return}
+   const d=await r.json().catch(()=>({}));
+   // El servidor no encontró ese WhatsApp entre los contactos del formulario: recién ahí se piden nombre y correo.
+   if(DESDE_FORM&&d.falta_contacto&&nom.disabled){
+    for(const x of [nom,mail]){x.disabled=false;x.closest('.fld').style.display=''}
+    err.textContent='No encontramos ese número. Revisalo, o completá tu nombre y correo para seguir.';nom.scrollIntoView({behavior:reduce,block:'center'});return
+   }
+   if(!r.ok||!d.ok){showRegistrationError(d);return}
    // CompleteRegistration: el registro de los datos quedó guardado (aplique o no).
    fb('track','CompleteRegistration',{aplica:d.aplica?'si':'no'},{eventID:'registro_'+sid});
    $('step1').style.display='none';$('s1').classList.remove('on');$('s2').classList.add('on');
